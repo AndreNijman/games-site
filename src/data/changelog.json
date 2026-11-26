@@ -1251,7 +1251,8 @@
         7850780777,
         7875143316,
         7881227154,
-        7900944686
+        7900944686,
+        8074205184
       ],
       "updates": [
         {
@@ -1588,6 +1589,22 @@
           },
           "commits": [],
           "summary": "A new Bootcamp shop for buying training and team upgrades. Major events now end with a best-of-five final.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8074205184,
+          "at": "2026-11-26T01:46:03Z",
+          "sha": "b942b686beb40c4963e8708135e50bb149f631d9",
+          "counts": {
+            "new": 1,
+            "fixed": 0,
+            "improved": 0,
+            "other": 0,
+            "hidden": 0
+          },
+          "commits": [],
+          "summary": "Career finances now go deeper, with new sponsorship deals and senior loans to manage your team's money.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
