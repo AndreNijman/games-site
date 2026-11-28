@@ -1252,7 +1252,8 @@
         7875143316,
         7881227154,
         7900944686,
-        8074205184
+        8074205184,
+        8125396157
       ],
       "updates": [
         {
@@ -1605,6 +1606,22 @@
           },
           "commits": [],
           "summary": "Career finances now go deeper, with new sponsorship deals and senior loans to manage your team's money.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8125396157,
+          "at": "2026-11-28T06:05:07Z",
+          "sha": "602409494510cc02581c8e7f2c760d6ce0cd615e",
+          "counts": {
+            "new": 1,
+            "fixed": 0,
+            "improved": 0,
+            "other": 0,
+            "hidden": 0
+          },
+          "commits": [],
+          "summary": "Matchday broadcasts have been overhauled, with a new look for the match presentation. Tactical arenas and player ratings were also reworked, so the tactics you set and the ratings you see during matches behave differently than before.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
