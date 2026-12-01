@@ -1254,7 +1254,8 @@
         7900944686,
         8074205184,
         8125396157,
-        8155396570
+        8155396570,
+        8193636394
       ],
       "updates": [
         {
@@ -1639,6 +1640,22 @@
           },
           "commits": [],
           "summary": "The match screen now shows statistics for the match as it is played. Matches also take place on a new arena map with different terrain.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8193636394,
+          "at": "2026-12-01T11:03:29Z",
+          "sha": "a4e9f9bd1f654786d2794edacb3ebfffa7f67418",
+          "counts": {
+            "new": 1,
+            "fixed": 0,
+            "improved": 0,
+            "other": 0,
+            "hidden": 0
+          },
+          "commits": [],
+          "summary": "A new team profile page shows each team's roster, form and standing in one place.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
