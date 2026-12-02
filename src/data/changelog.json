@@ -5663,7 +5663,8 @@
       "public": false,
       "seen": [
         7324090709,
-        7326936976
+        7326936976,
+        8218274195
       ],
       "updates": [
         {
@@ -5696,6 +5697,22 @@
           },
           "commits": [],
           "summary": "A hotbar of eight slots now holds spells, path moves, tools and food. Pick a slot with the number keys, the mouse wheel or a tap, then use it with F, a right click, the controller trigger or the touch button. A line above the bar says what the selected action will do and to whom before you use it.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8218274195,
+          "at": "2026-12-02T06:16:39Z",
+          "sha": "dd117028955f24bac381a325b6df15f4eec294b7",
+          "counts": {
+            "new": 0,
+            "fixed": 0,
+            "improved": 0,
+            "other": 1,
+            "hidden": 0
+          },
+          "commits": [],
+          "summary": "Five new regions to explore, with the Tideworks puzzles, homestead upgrades, and the Sacred Rite added to the story. Hollow Choir and Court fallout now change the kingdom around you, and the scenery, dialogue portraits, puzzle feedback, and healing effects have been redrawn.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
