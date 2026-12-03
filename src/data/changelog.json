@@ -5664,7 +5664,9 @@
       "seen": [
         7324090709,
         7326936976,
-        8218274195
+        8218274195,
+        8241117173,
+        8246789191
       ],
       "updates": [
         {
@@ -5713,6 +5715,38 @@
           },
           "commits": [],
           "summary": "Five new regions to explore, with the Tideworks puzzles, homestead upgrades, and the Sacred Rite added to the story. Hollow Choir and Court fallout now change the kingdom around you, and the scenery, dialogue portraits, puzzle feedback, and healing effects have been redrawn.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8241117173,
+          "at": "2026-12-02T23:09:57Z",
+          "sha": "39b3c29b763a5cb509f4c48b2d107db77850aa50",
+          "counts": {
+            "new": 0,
+            "fixed": 0,
+            "improved": 0,
+            "other": 1,
+            "hidden": 0
+          },
+          "commits": [],
+          "summary": "New quest and recipe journals track your open tasks and the crafting recipes you have learned.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8246789191,
+          "at": "2026-12-03T04:42:54Z",
+          "sha": "ed4f6ea7b69e8ae2a89b2ca0723f0f7fa00e9d41",
+          "counts": {
+            "new": 0,
+            "fixed": 0,
+            "improved": 0,
+            "other": 1,
+            "hidden": 0
+          },
+          "commits": [],
+          "summary": "A new Open Gate rescue storyline has been added to the fen town.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
