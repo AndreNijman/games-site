@@ -1255,7 +1255,8 @@
         8074205184,
         8125396157,
         8155396570,
-        8193636394
+        8193636394,
+        8368147690
       ],
       "updates": [
         {
@@ -1656,6 +1657,22 @@
           },
           "commits": [],
           "summary": "A new team profile page shows each team's roster, form and standing in one place.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8368147690,
+          "at": "2026-12-08T03:47:38Z",
+          "sha": "55de889355b60168a39d554ccb4726530ae0abb3",
+          "counts": {
+            "new": 0,
+            "fixed": 1,
+            "improved": 0,
+            "other": 0,
+            "hidden": 0
+          },
+          "commits": [],
+          "summary": "Academy teams now appear in the global rankings.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
@@ -5667,7 +5684,8 @@
         8218274195,
         8241117173,
         8246789191,
-        8277892041
+        8277892041,
+        8368127531
       ],
       "updates": [
         {
@@ -5764,6 +5782,22 @@
           },
           "commits": [],
           "summary": "New stories have been added to Stinkwater, along with new content in the town of Bellwake and expanded homestead life.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8368127531,
+          "at": "2026-12-08T03:46:22Z",
+          "sha": "0a0eccbc55500fcefa570867c86a8d069a3a90bc",
+          "counts": {
+            "new": 0,
+            "fixed": 0,
+            "improved": 0,
+            "other": 1,
+            "hidden": 0
+          },
+          "commits": [],
+          "summary": "Town residents have more community life to take part in, and several bugs found in playtesting have been fixed.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
