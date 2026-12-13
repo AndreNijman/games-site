@@ -17,7 +17,6 @@ export const ART_VERSIONS: Record<string, string> = {
   "odd.png": "8c2393ccec",
   "openfront.png": "635e585ce3",
   "overpop.png": "5a0041e030",
-  "rasists.png": "a2f38f7631",
   "scoops.png": "faade2f6f4",
   "slingwreck.png": "88933ec4a8",
   "snackarang.png": "938d017be8",

@@ -62,18 +62,6 @@ export const GAMES: Game[] = [
     label: "Play Stinkwater, a free story roguelike set in a pixel-art fen town",
   },
   {
-    host: "rasists.andrenijman.com",
-    repo: "AndreNijman/rasists",
-    added: "2026-10-26",
-    name: "Rasists",
-    genre: ["Racing", "Multiplayer"],
-    description: "A free 3D browser racing game: a new procedurally generated track every race, online rooms with friends, solo events with AI rivals, time trials with ghosts, replays, and a garage of cars to unlock, paint and upgrade.",
-    meta: "3D racing · a new track every race · online rooms · AI rivals · ghosts and replays · car garage",
-    image: "rasists.png",
-    alt: "Rasists in play: a red car on a winding forest road below red rock hills and pine trees",
-    label: "Play Rasists, a free 3D browser racing game with online races",
-  },
-  {
     host: "mc.andrenijman.com",
     repo: "AndreNijman/one-world",
     added: "2026-08-28",
