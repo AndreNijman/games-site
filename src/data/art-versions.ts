@@ -1,5 +1,6 @@
 // Written by npm run art: a hash of each card's WebP, for artPath's ?v=.
 export const ART_VERSIONS: Record<string, string> = {
+  "bigbang.png": "61039a2ec0",
   "bladehymn.png": "15867d8f93",
   "bop.png": "85db839e13",
   "celeste.png": "fd825a9f76",
