@@ -336,6 +336,18 @@ export const GAMES: Game[] = [
     label: "Play ODD PAIR, a free online party word game where you score by matching your friends' answers",
   },
   {
+    host: "bigbang.andrenijman.com",
+    added: "2026-12-14",
+    name: "Big Bang Blaster",
+    genre: ["Educational", "Shooter", "Science"],
+    description: "A free browser science game about the Big Bang: fly a probe along the timeline of the universe in four missions, from the first second to today. Find 13 objects, from the first hydrogen and helium to the Sun, read a card about each one, answer a question to drop its shield and blast it onto your timeline. Covers galaxies, the life cycle of stars, starlight and the evidence for the Big Bang in about 8 minutes.",
+    meta: "Science shooter · the timeline of the universe · 13 objects, 13 questions · about 8 minutes",
+    credit: "idea by Aahaan",
+    image: "bigbang.png",
+    alt: "Big Bang Blaster in play: a small probe firing at a spiral galaxy whose shield is down, drifting rocks in deep purple space, and a timeline strip along the top running from the Big Bang to today",
+    label: "Play Big Bang Blaster, a free science shooter that flies the timeline of the universe from the Big Bang to today",
+  },
+  {
     host: "chess.andrenijman.com",
     repo: "AndreNijman/rook-and-roll",
     added: "2026-10-29",
