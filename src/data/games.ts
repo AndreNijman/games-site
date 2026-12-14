@@ -336,6 +336,17 @@ export const GAMES: Game[] = [
     label: "Play ODD PAIR, a free online party word game where you score by matching your friends' answers",
   },
   {
+    host: "toobs.andrenijman.com",
+    added: "2026-12-14",
+    name: "TOOBS",
+    genre: ["Action", "Platformer", "Multiplayer"],
+    description: "A free one-on-one browser duel between two inflatable tube creatures: blow darts, gust them back and stay out of the drops across eight arenas. The loser of each round picks one of three patches, so every match ends with two different builds. Play the CPU, a friend on one machine, or online in quick match and private rooms.",
+    meta: "One-on-one duel · 26 patches · the loser of each round picks one · CPU, couch and online rooms",
+    image: "toobs.png",
+    alt: "TOOBS in play: a red and a blue tube creature trading darts across orange blocks under a full moon and strings of bunting, one of them gusting a dart away, with air bars and rounds won along the top",
+    label: "Play TOOBS, a free one-on-one duel between inflatable tube creatures, against the CPU or online",
+  },
+  {
     host: "chess.andrenijman.com",
     repo: "AndreNijman/rook-and-roll",
     added: "2026-10-29",
