@@ -370,6 +370,17 @@ export const GAMES: Game[] = [
     label: "Play No Clue, a free online party word game where one player doesn't know the secret word",
   },
   {
+    host: "basket.andrenijman.com",
+    added: "2026-12-15",
+    name: "Wobble Hoops",
+    genre: ["Sports", "Arcade", "Multiplayer"],
+    description: "A free one-button basketball game for one or two players: two wobbly players a side rock back and forth on their own, and one press makes both of yours jump the way they lean and swing an arm to grab, steal or shoot. First to five. After round one, every round rolls a new court (an ice rink, the Moon, a beach, a windy rooftop, a bouncy castle) and maybe a cannonball, noodle arms or giant heads. Play the computer at three levels or a friend on one keyboard or one phone.",
+    meta: "One-button basketball · 1 or 2 players · six courts and a dozen twists · pixel art",
+    image: "wobblehoops.png",
+    alt: "Wobble Hoops in play: four pixel-art players in lime and plum jerseys jumping for a loose basketball in a brick gym, a crowd on the bleachers behind them, a hoop at each end and the score along the top",
+    label: "Play Wobble Hoops, a free one-button pixel-art basketball game for one or two players",
+  },
+  {
     host: "chess.andrenijman.com",
     repo: "AndreNijman/rook-and-roll",
     added: "2026-10-29",
