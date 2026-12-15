@@ -359,6 +359,17 @@ export const GAMES: Game[] = [
     label: "Play WINDBAGS, a free one-on-one duel between inflatable tube creatures, against the CPU or online",
   },
   {
+    host: "cham.andrenijman.com",
+    added: "2026-12-15",
+    name: "No Clue",
+    genre: ["Party", "Word", "Multiplayer"],
+    description: "A free online party word game for 3 to 10 friends: everyone is shown the same secret word from a board of twelve, except one player, the Bluffer, who is told nothing. Each player gives a one-word clue, then everyone votes for who is bluffing, and a caught Bluffer gets one guess at the word. Create a room and send the code, or pass one phone round the table.",
+    meta: "Party word game · 3 to 10 players · one of you doesn't know the word · online rooms and pass-and-play",
+    image: "noclue.png",
+    alt: "No Clue in play on four phones: a card showing the secret word Peach above a board of twelve fruits, the card that says You are the Bluffer, the vote with each player's one-word clue, and the reveal reading Busted!",
+    label: "Play No Clue, a free online party word game where one player doesn't know the secret word",
+  },
+  {
     host: "chess.andrenijman.com",
     repo: "AndreNijman/rook-and-roll",
     added: "2026-10-29",
