@@ -19,7 +19,8 @@ function workerGames(): Record<string, { name: string; image: string; credit?: s
 // self-hosted game server behind the Orange Pi's Cloudflare Tunnel (openfront/).
 // ODD PAIR and WINDBAGS are each their own Cloudflare Worker (client and rooms on one host).
 // Big Bang Blaster is a static page served as its own Worker's assets.
-const OUTSIDE_WORKER = new Set<string>(["openfront.andrenijman.com", "odd.andrenijman.com", "bigbang.andrenijman.com", "windbags.andrenijman.com"]);
+// No Clue is its own Cloudflare Worker too (client and rooms on one host).
+const OUTSIDE_WORKER = new Set<string>(["openfront.andrenijman.com", "odd.andrenijman.com", "bigbang.andrenijman.com", "windbags.andrenijman.com", "cham.andrenijman.com"]);
 
 describe("the hub and the Worker agree", () => {
   const worker = workerGames();
