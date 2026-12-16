@@ -22,7 +22,8 @@ function workerGames(): Record<string, { name: string; image: string; credit?: s
 // No Clue is its own Cloudflare Worker too (client and rooms on one host).
 // Wobble Hoops is a static page served as its own Worker's assets.
 // TUMBLERS is a static page served as its own Worker's assets too.
-const OUTSIDE_WORKER = new Set<string>(["openfront.andrenijman.com", "odd.andrenijman.com", "bigbang.andrenijman.com", "windbags.andrenijman.com", "cham.andrenijman.com", "basket.andrenijman.com", "tumblers.andrenijman.com"]);
+// Wiki Race is its own Cloudflare Worker (client and rooms on one host).
+const OUTSIDE_WORKER = new Set<string>(["openfront.andrenijman.com", "odd.andrenijman.com", "bigbang.andrenijman.com", "windbags.andrenijman.com", "cham.andrenijman.com", "basket.andrenijman.com", "tumblers.andrenijman.com", "wikirace.andrenijman.com"]);
 
 describe("the hub and the Worker agree", () => {
   const worker = workerGames();
