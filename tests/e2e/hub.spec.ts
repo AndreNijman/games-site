@@ -137,8 +137,11 @@ test("the games can be sorted and searched, and Popular puts them back", async (
   await expect(page.locator("#games-count")).toHaveText(`${hits.length} of ${GAMES.length} games`);
 
   // a term matches the start of a word, not the middle: "rac" is not in "characters"
+  // ("rac" also starts "Race", so it finds more than "racing" does)
   await search.fill("rac");
-  await expect(visible).toHaveCount(hits.length);
+  const starts = GAMES.filter((g) => [g.name, ...g.genre, g.meta, g.credit ?? ""].join(" ").match(/\brac/i));
+  expect(starts.length).toBeGreaterThan(hits.length);
+  await expect(visible).toHaveCount(starts.length);
 
   await search.fill("zzzz no such game");
   await expect(visible).toHaveCount(0);
