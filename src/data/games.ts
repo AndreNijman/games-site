@@ -275,6 +275,17 @@ export const GAMES: Game[] = [
     author: { "@type": "Organization", name: "Footbauction", url: "https://footbauction.com" },
   },
   {
+    host: "tumblers.andrenijman.com",
+    added: "2026-12-16",
+    name: "TUMBLERS",
+    genre: ["Word", "Puzzle", "Daily"],
+    description: "A free word game in the browser: every try is one five-letter word, tested on up to sixteen locks at once, with five more tries than there are locks. Solid brass marks a letter in place and a ring marks a letter that belongs elsewhere. A daily set that is the same for everyone, and free play with 1 to 16 locks.",
+    meta: "Word game · one word tried on up to 16 locks at once · daily set · free play · 1 to 16 locks",
+    image: "tumblers.png",
+    alt: "TUMBLERS in play: sixteen locks in two rows, each with the tries crane, moist, lucky, whiff and badge marked in solid brass tiles and brass rings, above a keyboard with a row of dots on every key",
+    label: "Play TUMBLERS, a free word game where one word is tried on up to sixteen locks at once",
+  },
+  {
     host: "openfront.andrenijman.com",
     added: "2026-11-12",
     name: "OpenFront",

@@ -25,6 +25,7 @@ export const ART_VERSIONS: Record<string, string> = {
   "stink.png": "f99419151b",
   "topout.png": "56e3d1530b",
   "tree.png": "ac6d6e36d3",
+  "tumblers.png": "92351157d6",
   "tung.png": "47081699f7",
   "wildbound.png": "248e351827",
   "windbags.png": "1ecfb25947",
