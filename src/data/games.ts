@@ -286,6 +286,17 @@ export const GAMES: Game[] = [
     label: "Play TUMBLERS, a free word game where one word is tried on up to sixteen locks at once",
   },
   {
+    host: "wikirace.andrenijman.com",
+    added: "2026-12-16",
+    name: "Wiki Race",
+    genre: ["Party", "Trivia", "Multiplayer"],
+    description: "A free party game in the browser for 1 to 12 players in online rooms: everyone starts on the same Wikipedia article and races to another using only the links in the page. Pick the route by search, or roll one from 64 subjects or any Wikipedia category, at three levels of fame and up to four clicks apart. First to arrive or fewest clicks wins, with every racer's trail shown at the end.",
+    meta: "Party game · 1 to 12 players · online rooms · race through Wikipedia's links · any subject or category · phones and computers",
+    image: "wikirace.png",
+    alt: "A Wiki Race in progress: the Rabbit article with its links, racing to Easter Island, with a click counter, 4:31 left on the clock and four racers listed by the pages they are on",
+    label: "Play Wiki Race, a free race through Wikipedia's links with friends in online rooms",
+  },
+  {
     host: "openfront.andrenijman.com",
     added: "2026-11-12",
     name: "OpenFront",
