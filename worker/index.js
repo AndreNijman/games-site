@@ -27,6 +27,7 @@ const MC_PAGES_BASE = "/one-world";
 // `immutable` paths are content-hashed and keep upstream's caching.
 const KRILLION_HOST = "krillion.andrenijman.com";
 const FOOTBAUCTION_HOST = "footbauction.andrenijman.com";
+const MINELLION_HOST = "minellion.andrenijman.com";
 const MIRRORS = {
   // krillion.io's Next.js app; its party server is the second host.
   [KRILLION_HOST]: {
@@ -67,6 +68,35 @@ const MIRRORS = {
     // Assets are versioned by query string, not by path, so nothing is.
     immutable: /^$/,
   },
+  // minellion.io's static client; its API (/api/) and Potato Party's event
+  // stream (/api/party/events) are on the same host, and share links and
+  // party invites are built from location.origin and location.host.
+  [MINELLION_HOST]: {
+    origin: "https://minellion.io",
+    paths: {},
+    // Only the canonical link, the social card and structured data name the host.
+    text: (origin) => [["https://minellion.io", origin]],
+    // Assets are versioned by query string here too.
+    immutable: /^$/,
+    // minellion.io's firewall guards two parts of its API against bots: Potato
+    // Party (/api/party/) and the runs behind unlimited mode and past digs
+    // (/api/solo/). A browser it takes for one (a headless browser, for
+    // example) gets Cloudflare's HTML block page there, while the daily dig's
+    // calls answer. That is its owner's rule and is left alone. The client
+    // shows the `error` of a failed call (in the party menu, or inside
+    // "Something went wrong (…)" for a run) and ignores a failed room list,
+    // so the block page is swapped for a plain reason instead of "Forbidden".
+    // 503 without `maintenance: true` is not the client's update screen.
+    refuse: (path, status, data, type) => {
+      if (status !== 403 || !/text\/html/i.test(type)) return null;
+      const error = path.startsWith("/api/party/")
+        ? "minellion.io's firewall refused Potato Party for this browser. The daily dig still works."
+        : path.startsWith("/api/solo/")
+          ? "minellion.io's firewall refused this dig for this browser; the daily dig still works"
+          : null;
+      return error ? { status: 503, body: { code: "firewall-refused", error } } : null;
+    },
+  },
 };
 // The admin view holds every returned row in memory to group and search it, so
 // the query is windowed rather than unbounded. Raise this if the device table
@@ -100,6 +130,7 @@ const HOSTS = new Set([
   "round13.andrenijman.com",
   KRILLION_HOST,
   FOOTBAUCTION_HOST,
+  MINELLION_HOST,
   MC_HOST,
 ]);
 // Games that changed host. The old host stays routed so its links still land.
@@ -340,6 +371,19 @@ const GAMES = {
     // same way as Krillion.
     credit: "by footbauction.com",
     author: { name: "Footbauction", url: "https://footbauction.com" },
+  },
+  "minellion.andrenijman.com": {
+    name: "Minellion",
+    description: "A free daily Minecraft trivia game: seven prompts a day, and the fewer players who name the same block, mob or item, the deeper your answer digs toward bedrock. Unlimited mode and past digs too.",
+    genre: ["Trivia", "Word", "Daily"],
+    image: "minellion.png",
+    imageWidth: 2000,
+    imageHeight: 1050,
+    origin: "original",
+    // Not Andre's game: minellion.io's live site by Hydro, mirrored, credited
+    // the same way as Krillion.
+    credit: "by Hydro · minellion.io",
+    author: { name: "Hydro", url: "https://minellion.io" },
   },
   [MC_HOST]: {
     name: "ONE WORLD",
@@ -761,11 +805,15 @@ async function mirrorProxy(request, url, mirror) {
   responseHeaders.delete("Content-Encoding");
   responseHeaders.delete("ETag");
   const text = await upstream.text();
-  if (mirror.refuse && /json/i.test(type)) {
+  if (mirror.refuse) {
     let data = null;
-    try { data = JSON.parse(text); } catch {}
-    const refusal = mirror.refuse(url.pathname, upstream.status, data);
-    if (refusal) return Response.json(refusal.body, { status: refusal.status, headers: responseHeaders });
+    if (/json/i.test(type)) try { data = JSON.parse(text); } catch {}
+    const refusal = mirror.refuse(url.pathname, upstream.status, data, type);
+    if (refusal) {
+      // Response.json keeps a Content-Type it is given, and upstream's may be HTML.
+      responseHeaders.set("Content-Type", "application/json");
+      return Response.json(refusal.body, { status: refusal.status, headers: responseHeaders });
+    }
   }
   return new Response(mirrorLocalText(text, url, mirror), {
     status: upstream.status,
