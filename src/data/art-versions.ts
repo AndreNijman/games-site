@@ -19,6 +19,7 @@ export const ART_VERSIONS: Record<string, string> = {
   "krillion.png": "d507bc7116",
   "mc.png": "3cbce5dc15",
   "memoryburn.png": "b1b1672df4",
+  "minellion.png": "929465d373",
   "noclue.png": "8a53681d1d",
   "odd.png": "8c2393ccec",
   "openfront.png": "635e585ce3",

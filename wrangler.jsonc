@@ -29,7 +29,10 @@
     { "pattern": "esports.andrenijman.com/*", "zone_name": "andrenijman.com" },
     { "pattern": "round13.andrenijman.com/*", "zone_name": "andrenijman.com" },
     { "pattern": "krillion.andrenijman.com/*", "zone_name": "andrenijman.com" },
-    { "pattern": "footbauction.andrenijman.com/*", "zone_name": "andrenijman.com" }
+    { "pattern": "footbauction.andrenijman.com/*", "zone_name": "andrenijman.com" },
+    // A custom domain rather than a zone route: nothing on the laptop can edit
+    // DNS, and a custom domain makes Cloudflare create the record itself.
+    { "pattern": "minellion.andrenijman.com", "custom_domain": true }
   ],
   "d1_databases": [
     {
