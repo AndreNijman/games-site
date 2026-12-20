@@ -100,7 +100,8 @@
         7348952556,
         7350522030,
         7402317104,
-        7402395383
+        7402395383,
+        8700239419
       ],
       "updates": [
         {
@@ -511,6 +512,28 @@
           "summary": "Middle click now fires your third ability instead of starting the browser's autoscroll.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8700239419,
+          "at": "2026-12-20T06:31:49Z",
+          "sha": "185bfb34c23477bb0a187160b7f01f0c94ba00f0",
+          "counts": {
+            "new": 0,
+            "fixed": 1,
+            "improved": 0,
+            "other": 0,
+            "hidden": 0
+          },
+          "commits": [
+            {
+              "sha": "185bfb34c23477bb0a187160b7f01f0c94ba00f0",
+              "kind": "fixed",
+              "text": "Weaker laser beam, and watch the match while picking an ability"
+            }
+          ],
+          "summary": "The laser beam is weaker: it now has a longer cooldown, less fuel, a shorter active time and a shorter range. After dying, the ability picker sits in the bottom half of the screen so you can watch the match while choosing.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
         }
       ]
     },
@@ -613,7 +636,8 @@
         7412465925,
         7726616965,
         7726749954,
-        7730467080
+        7730467080,
+        8700238960
       ],
       "updates": [
         {
@@ -767,6 +791,28 @@
             }
           ],
           "summary": "Royal Alarm in Spell Chess now lets the alarmed player move a piece that is under attack, so it is less of a sure win. Rune Trap now covers two adjacent squares instead of one.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8700238960,
+          "at": "2026-12-20T06:31:46Z",
+          "sha": "6228c1ca72b2429a7571fac8c44a6bda8205738e",
+          "counts": {
+            "new": 0,
+            "fixed": 1,
+            "improved": 0,
+            "other": 0,
+            "hidden": 0
+          },
+          "commits": [
+            {
+              "sha": "6228c1ca72b2429a7571fac8c44a6bda8205738e",
+              "kind": "fixed",
+              "text": "God mode code works from any screen in Spell Chess"
+            }
+          ],
+          "summary": "The god mode code now works on every screen, not only during a started local Spell Chess game. Typing it outside a game arms god mode for your next local Spell Chess game. In an online game, the code now shows a message explaining why it cannot apply.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
