@@ -38,6 +38,17 @@ export type Game = {
 
 export const GAMES: Game[] = [
   {
+    host: "casino.andrenijman.com",
+    added: "2026-12-20",
+    name: "Pixel Palace",
+    genre: ["Casino", "Multiplayer", "Card"],
+    description: "A free 3D pixel-art casino in the browser that you walk around with other players: blackjack, European roulette, slot machines, Texas Hold'em, baccarat and craps, with bots filling empty seats. Free-play chips only, with a daily top-up and streak bonus; nothing to buy and nothing to cash out.",
+    meta: "Walk-around pixel casino · blackjack, roulette, slots, Hold'em, baccarat, craps · play with friends · free chips only",
+    image: "casino.png",
+    alt: "Pixel Palace in play: a first-person blackjack hand on green felt, a pixel dealer behind a nine, and the table roster with each player's cards and bets",
+    label: "Play Pixel Palace, a free multiplayer pixel-art casino",
+  },
+  {
     host: "esports.andrenijman.com",
     repo: "AndreNijman/esports-manager",
     added: "2026-10-30",
