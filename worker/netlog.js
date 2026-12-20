@@ -20,6 +20,7 @@ export const LAG_LIMITS = { rttP95: 200, gapP95: 150, fpsMed: 40, tickGap: 250, 
 
 /** Rows kept per game; older ones are dropped as new ones arrive. */
 export const NET_GAMES_KEEP = 2000;
+const NET_PRUNE_CHANCE = 1 / 25;
 
 /** Relays allowed to write, by the short name each uses (its hub host's first label). */
 export const NET_GAMES = new Set(["fart", "topout", "tung", "bop", "wildbound", "tree", "slingwreck", "scoops", "snackarang"]);
@@ -94,21 +95,22 @@ function ensureNetTable(db) {
   return tableReady;
 }
 
-/** Store one record and trim that game's history. */
-export async function storeNetLog(db, game, raw) {
+/** Store one record and, now and then, trim that game's history. */
+export async function storeNetLog(db, game, raw, prune = Math.random() < NET_PRUNE_CHANCE) {
   const log = normalizeNetLog(game, raw);
   await ensureNetTable(db);
-  await db.batch([
-    db.prepare(`INSERT INTO net_games (game, at, code, mode, outcome, colo, run_s, players, laggy, lag, record)
+  const insert = db.prepare(`INSERT INTO net_games (game, at, code, mode, outcome, colo, run_s, players, laggy, lag, record)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
       log.game, log.at, log.code, log.mode, log.outcome, log.colo, log.runTime, log.seats.length,
-      log.lag.length ? 1 : 0, JSON.stringify(log.lag), JSON.stringify(log)),
+      log.lag.length ? 1 : 0, JSON.stringify(log.lag), JSON.stringify(log));
+  // The trim reads every kept row, so it runs on a share of inserts only and
+  // the table overshoots NET_GAMES_KEEP by a few dozen rows between trims.
+  await db.batch(prune ? [insert,
     db.prepare(`DELETE FROM net_games WHERE game = ?1 AND id NOT IN
       (SELECT id FROM net_games WHERE game = ?1 ORDER BY id DESC LIMIT ${NET_GAMES_KEEP})`).bind(log.game),
-  ]);
+  ] : [insert]);
   return log;
 }
-
 /** Per-game summary over the last `days` days, busiest first. */
 export async function netSummary(db, days = 7) {
   const since = new Date(Date.now() - days * 86400000).toISOString();

@@ -175,7 +175,46 @@ const site = {
         </div>
       </section>
     )}
-  </main>
+
+    <section class="feedback" id="feedback" aria-labelledby="feedback-heading">
+      <div class="wrap feedback__grid">
+        <div class="section-head">
+          <p class="label">Your turn</p>
+          <h2 id="feedback-heading">Tell me something.</h2>
+          <p>A game you want on here, something that bugs you, an idea to make a game better. I read every one.</p>
+        </div>
+        <form class="fb sticker" id="fb" novalidate hidden>
+          <fieldset class="fb__kinds">
+            <legend class="fb__label">What is it?</legend>
+            <label><input type="radio" name="kind" value="idea" checked /><span>Game idea</span></label>
+            <label><input type="radio" name="kind" value="feedback" /><span>Feedback</span></label>
+            <label><input type="radio" name="kind" value="change" /><span>Change something</span></label>
+            <label><input type="radio" name="kind" value="bug" /><span>Something’s broken</span></label>
+          </fieldset>
+          <label class="fb__field">
+            <span class="fb__label">Which game? <span class="fb__opt">(optional)</span></span>
+            <select name="game">
+              <option value="">Not about one game</option>
+              <option value="The hub">This page, the hub</option>
+              {[...ORDERED].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" })).map((g) => <option value={g.name}>{g.name}</option>)}
+            </select>
+          </label>
+          <label class="fb__field">
+            <span class="fb__label">Your message</span>
+            <textarea name="message" rows="5" maxlength="2000" required placeholder="Add Geometry Dash. Or: in BOP the laser is way too strong."></textarea>
+          </label>
+          <label class="fb__field">
+            <span class="fb__label">Name or contact <span class="fb__opt">(optional, if you want a reply)</span></span>
+            <input name="contact" type="text" maxlength="120" autocomplete="off" />
+          </label>
+          <label class="fb__trap" aria-hidden="true">Website <input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
+          <div class="fb__send">
+            <button class="btn" type="submit">Send it</button>
+            <p class="fb__status" id="fb-status" role="status"></p>
+          </div>
+        </form>
+      </div>
+    </section>  </main>
 
   <footer>
     <div class="wrap foot">
@@ -257,7 +296,13 @@ const site = {
     const name = new Map(cards.map((c) => [c, c.querySelector("h3")!.textContent!.trim()]));
     const genre = new Map(cards.map((c) => [c, c.dataset.genre ?? ""]));
     const updated = new Map(cards.map((c) => [c, c.dataset.updated ?? ""]));
-    const text = new Map(cards.map((c) => [c, ` ${fold(c.textContent ?? "")}`]));
+    // Each part on its own: the card's textContent runs the kind line, the
+    // name and the blurb together with no space, so a name never starts a word.
+    const parts = (c: HTMLElement) => [c.getAttribute("aria-label"), ...[...c.querySelectorAll(".game__body > *")].map((e) => e.textContent)];
+    const text = new Map(cards.map((c) => [c, ` ${fold(parts(c).filter(Boolean).join(" "))}`]));
+    const squashed = new Map(cards.map((c) => [c, fold(name.get(c)!).replace(/ /g, "")]));
+    // a term starts a word anywhere on the card, or sits anywhere inside the name ("pop" finds OVERPOP)
+    const matches = (c: HTMLElement, t: string) => text.get(c)!.includes(` ${t}`) || squashed.get(c)!.includes(t);
     const byName = (a: HTMLElement, b: HTMLElement) => name.get(a)!.localeCompare(name.get(b)!, "en", { sensitivity: "base", numeric: true });
     const sorts: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
       // newest update first; a game with none keeps its Popular place at the end
@@ -270,7 +315,7 @@ const site = {
     function apply() {
       const terms = fold(q.value).split(" ").filter(Boolean);
       const ordered = sorts[sort] ? [...cards].sort(sorts[sort]) : cards;
-      const shown = ordered.filter((c) => terms.every((t) => text.get(c)!.includes(` ${t}`)));
+      const shown = ordered.filter((c) => terms.every((t) => matches(c, t)));
       const wides = layout(shown.map(() => ({})));
       for (const c of ordered) {
         c.hidden = !shown.includes(c);
@@ -296,8 +341,42 @@ const site = {
     document.getElementById("games-clear")!.addEventListener("click", () => { q.value = ""; apply(); q.focus(); });
     count.textContent = `${cards.length} games`;
     finder.hidden = false;
+    // The browser can put back what was typed (back button, a restored tab)
+    // without an input event; search for it then too.
+    if (q.value) apply();
+    addEventListener("pageshow", () => { if (q.value) apply(); });
   </script>
 
+  <script>
+    // The feedback form posts to the games-guard Worker (/_guard/feedback).
+    // It stays hidden without JavaScript, like the finder.
+    const form = document.getElementById("fb") as HTMLFormElement;
+    const status = document.getElementById("fb-status")!;
+    const send = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+    const say = (text: string, bad = false) => { status.textContent = text; status.classList.toggle("fb__status--bad", bad); };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+      if ((data.message ?? "").trim().length < 3) { say("Write a little more first.", true); form.message.focus(); return; }
+      send.disabled = true;
+      say("Sending…");
+      try {
+        const res = await fetch("/_guard/feedback", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(out.error || "Couldn't send that. Try again in a minute.");
+        form.reset();
+        say("Got it, thanks! Send another any time.");
+      } catch (err) {
+        say(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Couldn't send that. Check your connection and try again.", true);
+      } finally {
+        send.disabled = false;
+      }
+    });
+    form.hidden = false;
+  </script>
   <script is:inline>
     (function () {
       function render(status) {

@@ -1,0 +1,5 @@
+/cluster.json
+  Access-Control-Allow-Origin: https://openfront.andrenijman.com
+  Access-Control-Allow-Credentials: true
+  Vary: Origin
+  Cache-Control: no-store

@@ -6,6 +6,10 @@
   "compatibility_date": "2026-08-18",
   "workers_dev": false,
   "preview_urls": false,
+  // public/cluster.json is served as a static asset: every open lobby tab polls
+  // it every 10 seconds, and asset requests are free where Worker requests are
+  // not. Any other path falls through to worker.js.
+  "assets": { "directory": "./public" },
   "routes": [
     { "pattern": "api.openfront.andrenijman.com", "custom_domain": true }
   ]
