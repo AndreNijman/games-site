@@ -5,6 +5,9 @@
 // no list", and the client then plays on the single server its page names.
 // So every path answers 404, with CORS for the game page so the browser lets
 // the client read it. Accounts, cosmetics and stats stay unavailable.
+// The polled /cluster.json never reaches this code: public/cluster.json answers
+// it as a static asset with an empty list, which the client treats the same as
+// a 404.
 const PAGE = "https://openfront.andrenijman.com";
 
 export default {
