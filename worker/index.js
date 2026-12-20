@@ -589,6 +589,7 @@ async function handleGuardRoute(request, env, url) {
   if (url.pathname === "/_guard/crownfront-ws") return crownfrontSocket(request, env, url, identity);
   if (url.pathname === "/_guard/bop-lobbies") return bopLobbies(request, url, identity);
   if (url.pathname === "/_guard/bladehymn-runs") return bladeHymnRuns(request, env, url, identity);
+  if (url.pathname === "/_guard/feedback") return feedbackSubmit(request, env, url, identity);
   if (url.pathname.startsWith("/_guard/admin")) {
     return withCookies(await handleAdmin(request, env, url), identity.cookies);
   }
@@ -1424,14 +1425,14 @@ async function visitStats(env) {
         SUM(CASE WHEN day = ?1 THEN views ELSE 0 END) AS today,
         SUM(CASE WHEN day >= ?2 THEN views ELSE 0 END) AS week,
         SUM(CASE WHEN day >= ?3 THEN views ELSE 0 END) AS month
-      FROM visit_days
+      FROM visit_days WHERE day >= ?3
     `).bind(today, window7, window30).first(),
     env.DB.prepare(`
       SELECT
         COUNT(DISTINCT CASE WHEN day = ?1 THEN device_id END) AS today,
         COUNT(DISTINCT CASE WHEN day >= ?2 THEN device_id END) AS week,
         COUNT(DISTINCT CASE WHEN day >= ?3 THEN device_id END) AS month
-      FROM visit_device_days
+      FROM visit_device_days WHERE day >= ?3
     `).bind(today, window7, window30).first(),
     env.DB.prepare(`
       SELECT host, SUM(views) AS views FROM visit_days
@@ -1458,18 +1459,28 @@ async function visitStats(env) {
 // cards by this. Only the order is public, never the counts. Games that are not
 // behind this Worker have no visits here and are absent.
 async function popularGames(env) {
+  // Public and unauthenticated, so it is served from the edge cache: a Worker's
+  // own Cache-Control does not cache it, and every miss reads 30 days of visits.
+  const cache = caches.default;
+  const key = new Request("https://games.andrenijman.com/_guard/popular");
+  const hit = await cache.match(key);
+  if (hit) return hit;
   const since = perthDay(new Date(Date.now() - 29 * 86400000));
   const rows = await env.DB.prepare(`
-    SELECT v.host, SUM(v.views) AS views,
-      (SELECT COUNT(DISTINCT device_id) FROM visit_device_days d WHERE d.host = v.host AND d.day >= ?1) AS devices
-    FROM visit_days v WHERE v.day >= ?1 GROUP BY v.host ORDER BY views DESC, devices DESC
+    SELECT v.host, v.views, COALESCE(d.devices, 0) AS devices
+    FROM (SELECT host, SUM(views) AS views FROM visit_days WHERE day >= ?1 GROUP BY host) v
+    LEFT JOIN (SELECT host, COUNT(DISTINCT device_id) AS devices FROM visit_device_days WHERE day >= ?1 GROUP BY host) d
+      ON d.host = v.host
+    ORDER BY v.views DESC, devices DESC
   `).bind(since).all();
   const hosts = (rows?.results || [])
     .map((row) => row.host)
     .filter((host) => HOSTS.has(host) && host !== "games.andrenijman.com");
-  return Response.json({ window: "30 days", by: "views", hosts }, {
+  const response = Response.json({ window: "30 days", by: "views", hosts }, {
     headers: { "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" },
   });
+  await cache.put(key, response.clone());
+  return response;
 }
 
 async function deviceProfile(request, env, identity) {
@@ -1496,6 +1507,78 @@ async function deviceProfile(request, env, identity) {
   return withCookies(Response.json({ saved: true }), identity.cookies);
 }
 
+// The hub's feedback form (src/pages/index.astro). Anyone can send; a browser
+// gets FEEDBACK_PER_HOUR a rolling hour so one visitor cannot flood the list,
+// and the whole site FEEDBACK_SITE_PER_HOUR, since a client that drops the
+// device cookie gets a new device on every request.
+const FEEDBACK_KINDS = new Set(["idea", "feedback", "change", "bug"]);
+const FEEDBACK_PER_HOUR = 5;
+const FEEDBACK_SITE_PER_HOUR = 100;
+
+async function feedbackSubmit(request, env, url, identity) {
+  const headers = { "Cache-Control": "no-store" };
+  if (url.hostname !== HUB_HOST) return new Response("Not found", { status: 404 });
+  if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  const origin = request.headers.get("Origin");
+  if (origin && URL.parse(origin)?.hostname !== HUB_HOST) return Response.json({ error: "Wrong origin." }, { status: 403, headers });
+  let body;
+  try { body = await request.json(); } catch { return Response.json({ error: "That didn't arrive in one piece. Try again." }, { status: 400, headers }); }
+  // A field people never see: only bots fill it in. Pretend it worked.
+  if (cleanText(body.website, 200)) return withCookies(Response.json({ ok: true }, { headers }), identity.cookies);
+  const kind = FEEDBACK_KINDS.has(body.kind) ? body.kind : "feedback";
+  const game = cleanText(body.game, 60);
+  const message = String(body.message ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, 2000);
+  const contact = cleanText(body.contact, 120);
+  if (message.length < 3) return Response.json({ error: "Write a little more first." }, { status: 400, headers });
+  const recent = await env.DB.prepare(`
+    SELECT SUM(device_id = ?) AS mine, COUNT(*) AS everyone
+    FROM feedback WHERE created_at > datetime('now', '-1 hour')
+  `).bind(identity.deviceId).first();
+  if (Number(recent?.mine) >= FEEDBACK_PER_HOUR || Number(recent?.everyone) >= FEEDBACK_SITE_PER_HOUR) {
+    return Response.json({ error: "That's a lot of messages in one hour. Try again a bit later." }, { status: 429, headers });
+  }
+  await env.DB.prepare(
+    "INSERT INTO feedback (kind, game, message, contact, account_id, device_id) VALUES (?, ?, ?, ?, ?, ?)",
+  ).bind(kind, game, message, contact, identity.account ? identity.account.id : null, identity.deviceId).run();
+  return withCookies(Response.json({ ok: true }, { headers }), identity.cookies);
+}
+
+const FEEDBACK_LABELS = { idea: "Game idea", feedback: "Feedback", change: "Change request", bug: "Bug" };
+
+async function feedbackAdminPage(request, env, url, email) {
+  if (request.method === "POST") {
+    const form = await request.formData();
+    const id = boundedInt(form.get("id"), 0, Number.MAX_SAFE_INTEGER);
+    const action = String(form.get("action") || "");
+    if (action === "done") await env.DB.prepare("UPDATE feedback SET done_at = CURRENT_TIMESTAMP WHERE id = ?").bind(id).run();
+    else if (action === "undo") await env.DB.prepare("UPDATE feedback SET done_at = NULL WHERE id = ?").bind(id).run();
+    else if (action === "delete") await env.DB.prepare("DELETE FROM feedback WHERE id = ?").bind(id).run();
+    const back = new URL("https://games.andrenijman.com/_guard/admin/feedback");
+    if (url.searchParams.get("show") === "all") back.searchParams.set("show", "all");
+    return Response.redirect(back.toString(), 303);
+  }
+  const all = url.searchParams.get("show") === "all";
+  const rows = (await env.DB.prepare(`
+    SELECT f.id, f.kind, f.game, f.message, f.contact, f.device_id, f.created_at, f.done_at, a.username
+    FROM feedback f LEFT JOIN accounts a ON a.id = f.account_id
+    ${all ? "" : "WHERE f.done_at IS NULL"}
+    ORDER BY f.created_at DESC LIMIT 300
+  `).all()).results || [];
+  const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM feedback WHERE done_at IS NULL").first();
+  const qs = all ? "?show=all" : "";
+  const item = (r) => `<tr${r.done_at ? ` class="muted"` : ""}>
+    <td>${escapeHtml(FEEDBACK_LABELS[r.kind] || r.kind)}${r.game ? `<small>${escapeHtml(r.game)}</small>` : ""}<small>${escapeHtml(r.created_at)} UTC</small></td>
+    <td style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(r.message)}</td>
+    <td>${r.username ? escapeHtml(r.username) : `<span class="muted">guest</span>`}${r.contact ? `<small>${escapeHtml(r.contact)}</small>` : ""}<small><a href="/_guard/admin?q=${encodeURIComponent(r.device_id || "")}">device</a></small></td>
+    <td><form method="post" action="/_guard/admin/feedback${qs}" class="actions"><input type="hidden" name="id" value="${Number(r.id)}">
+      ${r.done_at ? `<button name="action" value="undo">Reopen</button>` : `<button name="action" value="done">Done</button>`}
+      <button class="danger" name="action" value="delete">Delete</button></form></td></tr>`;
+  return shell("Feedback", `<main class="admin">
+    <header class="admin-title"><div><p class="kicker"><a href="/_guard/admin">ACCESS CONTROL</a> / FEEDBACK</p><h1>Feedback</h1><p class="summary-line">${Number(open?.n) || 0} open · sent from the form on the hub</p></div><p>${escapeHtml(email)}</p></header>
+    <nav class="admin-tabs" aria-label="Feedback filters"><a href="/_guard/admin/feedback"${all ? "" : ` aria-current="page"`}>Open</a><a href="/_guard/admin/feedback?show=all"${all ? ` aria-current="page"` : ""}>All</a></nav>
+    ${rows.length ? `<div class="table"><table><thead><tr><th>KIND</th><th>MESSAGE</th><th>FROM</th><th></th></tr></thead><tbody>${rows.map(item).join("")}</tbody></table></div>` : `<p class="empty-state">Nothing ${all ? "here yet" : "open"}.</p>`}
+  </main>`);
+}
 function cleanText(value, max) {
   return String(value ?? "").replace(/[\s\u0000-\u001f]+/g, " ").trim().slice(0, max);
 }
@@ -1604,6 +1687,7 @@ async function handleAdmin(request, env, url) {
 async function adminRoutes(request, env, url, adminEmail, dev) {
   if (url.pathname === "/_guard/admin/lag") return lagAdminPage(env, url, adminEmail);
   if (url.pathname === "/_guard/admin/live") return liveAdminPage(env, adminEmail, dev);
+  if (url.pathname === "/_guard/admin/feedback") return feedbackAdminPage(request, env, url, adminEmail);
 
   if (request.method === "POST") {
     const form = await request.formData();
@@ -2122,7 +2206,7 @@ function adminPage(groups, email, url, stats = {}) {
   ].map(([value, label, count]) => `<a href="${escapeHtml(adminHref(value, query))}"${view === value ? ` aria-current="page"` : ""}>${label}<span>${count}</span></a>`).join("");
 
   return shell("Device access", `<main class="admin">
-    <header class="admin-title"><div><p class="kicker">ACCESS CONTROL · <a href="/_guard/admin/live">LIVE NOW</a> · <a href="/_guard/admin/lag">MULTIPLAYER LAG</a></p><h1>Who is playing</h1><p class="summary-line">${accountGroups.length} accounts · ${deviceCount} devices · ${labelledCount} custom-labelled</p></div><p>${escapeHtml(email)}</p></header>
+    <header class="admin-title"><div><p class="kicker">ACCESS CONTROL · <a href="/_guard/admin/live">LIVE NOW</a> · <a href="/_guard/admin/lag">MULTIPLAYER LAG</a> · <a href="/_guard/admin/feedback">FEEDBACK</a></p><h1>Who is playing</h1><p class="summary-line">${accountGroups.length} accounts · ${deviceCount} devices · ${labelledCount} custom-labelled</p></div><p>${escapeHtml(email)}</p></header>
     <form class="admin-search" method="get" action="/_guard/admin">
       <input type="hidden" name="view" value="${escapeHtml(view)}">
       <label class="sr-only" for="admin-q">Search accounts and devices</label>
