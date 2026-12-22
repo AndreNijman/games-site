@@ -312,13 +312,13 @@ export const GAMES: Game[] = [
   {
     host: "wikirace.andrenijman.com",
     added: "2026-12-16",
-    name: "Wiki Race",
-    genre: ["Party", "Trivia", "Multiplayer"],
-    description: "A free party game in the browser for 1 to 12 players in online rooms: everyone starts on the same Wikipedia article and races to another using only the links in the page. Pick the route by search, or roll one from 64 subjects or any Wikipedia category, at three levels of fame and up to four clicks apart. First to arrive or fewest clicks wins, with every racer's trail shown at the end.",
-    meta: "Party game · 1 to 12 players · online rooms · race through Wikipedia's links · any subject or category · phones and computers",
+    name: "Wiki Race & FilmLink",
+    genre: ["Party", "Trivia", "Multiplayer", "Daily"],
+    description: "Two free connection games in one place for 1 to 12 players: play Wiki Race to race across Wikipedia articles using only links in the page, or switch to FilmLink to connect two movies through their cast and crew with daily puzzles, Hard Mode rules and bonuses, a 30-day archive, endless solo free play, and live online rooms.",
+    meta: "Wiki Race & FilmLink · 1 to 12 players · Wikipedia links or movie cast & crew · daily puzzles · Hard Mode · online rooms",
     image: "wikirace.png",
     alt: "A Wiki Race in progress: the Rabbit article with its links, racing to Easter Island, with a click counter, 4:31 left on the clock and four racers listed by the pages they are on",
-    label: "Play Wiki Race, a free race through Wikipedia's links with friends in online rooms",
+    label: "Play Wiki Race or FilmLink, a race across Wikipedia links or movie connections through cast and crew",
   },
   {
     host: "openfront.andrenijman.com",
