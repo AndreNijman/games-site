@@ -318,7 +318,7 @@ export const GAMES: Game[] = [
     meta: "Wiki Race & FilmLink · 1 to 12 players · Wikipedia links or movie cast & crew · daily puzzles · Hard Mode · online rooms",
     image: "wikirace.png",
     alt: "A Wiki Race in progress: the Rabbit article with its links, racing to Easter Island, with a click counter, 4:31 left on the clock and four racers listed by the pages they are on",
-    label: "Play Wiki Race or FilmLink, racing across Wikipedia links or connecting movies through cast and crew",
+    label: "Play Wiki Race or FilmLink, a race across Wikipedia links or movie connections through cast and crew",
   },
   {
     host: "openfront.andrenijman.com",
