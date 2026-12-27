@@ -1302,7 +1302,8 @@
         8125396157,
         8155396570,
         8193636394,
-        8368147690
+        8368147690,
+        8878711409
       ],
       "updates": [
         {
@@ -1719,6 +1720,22 @@
           },
           "commits": [],
           "summary": "Academy teams now appear in the global rankings.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8878711409,
+          "at": "2026-12-27T09:47:13Z",
+          "sha": "1748e9013046560e4c4a86f729726864bc1a0aee",
+          "counts": {
+            "new": 1,
+            "fixed": 0,
+            "improved": 0,
+            "other": 0,
+            "hidden": 0
+          },
+          "commits": [],
+          "summary": "The career screens have been redrawn with new graphics. Live matches now have a reworked presentation on the radar.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
