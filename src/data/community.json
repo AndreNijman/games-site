@@ -2,7 +2,7 @@
   "platform-test": {
     "host": "platform-test.andrenijman.com",
     "added": "2026-12-28",
-    "name": "Dots",
+    "name": "Approval test",
     "genre": [
       "Arcade",
       "Multiplayer"
@@ -12,7 +12,7 @@
     "credit": "made by Your Name",
     "image": "community-platform-test.png",
     "alt": "Dots in play: three coloured dots on a dark field, each with a player name beneath it",
-    "label": "Play Dots, a free browser game by Your Name",
+    "label": "Play Approval test, a free browser game by Your Name",
     "author": {
       "@type": "Person",
       "name": "Your Name",
