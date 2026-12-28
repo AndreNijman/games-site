@@ -1666,9 +1666,17 @@ async function logout(request, env) {
 }
 
 async function handleAdmin(request, env, url) {
+  // Access protects this path on the hub only. On any other host nothing has
+  // checked the header below, so anyone could write an admin's email in it.
+  if (url.hostname !== HUB_HOST) return new Response("Not found", { status: 404 });
   const adminEmail = request.headers.get("CF-Access-Authenticated-User-Email") || "";
   if (!isAdminEmail(adminEmail, env)) {
     return htmlPage("Forbidden", "This dashboard requires a configured Cloudflare Access administrator.", 403);
+  }
+  // Every game is a sibling subdomain, so SameSite cookies don't stop a game's
+  // page from posting here as the admin. Only the hub's own pages may.
+  if (request.method !== "GET" && request.method !== "HEAD" && request.headers.get("Origin") !== HUB_ORIGIN) {
+    return new Response("Wrong origin", { status: 403, headers: { "Cache-Control": "no-store" } });
   }
   // Opening the admin pages makes this browser a dev's in every game, under
   // the name it already has or one taken from the email.
@@ -1821,7 +1829,7 @@ function groupDevices(devices) {
 function isAdminEmail(email, env) {
   const candidate = String(email || "").trim().toLowerCase();
   if (!candidate) return false;
-  const allowed = `${env.ADMIN_EMAILS || ""} ${env.ADMIN_EMAIL || ""}`
+  const allowed = `${env.ADMIN_EMAILS || ""} ${env.ADMIN_EMAIL || ""} ${env.TRUSTED_ADMIN_EMAILS || ""}`
     .split(/[,\s]+/)
     .map((value) => value.trim().toLowerCase())
     .filter(Boolean);
@@ -1953,7 +1961,7 @@ async function verifyDeviceCookie(value, secret) {
   return timingSafeEqual(signature, await hmac(id, secret)) ? id : null;
 }
 
-// "andre.perth.2010@gmail.com" plays as "ANDRE" until renamed on the live page.
+// "sam.lee@example.com" plays as "SAM" until renamed on the live page.
 function defaultDevName(email) {
   return cleanDevName((/[a-z]+/i.exec(String(email).split("@")[0]) || ["DEV"])[0]);
 }

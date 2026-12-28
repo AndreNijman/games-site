@@ -1,0 +1,10 @@
+# Settings for the games organisation. Who is trusted lives in trust.yaml.
+org: andrenijman-games
+platformRepo: AndreNijman/games-site
+zone: andrenijman.com
+compatibilityDate: "2026-08-28"
+# Repositories in the organisation that are not games.
+ignore: [.github, template-game]
+# Addresses no game can take, besides every game already on the hub and any
+# name that already resolves.
+reserved: [www, games, games-hook, api, admin, auth, login, account, mail, cdn, static, assets, relay, test, staging, dev]
