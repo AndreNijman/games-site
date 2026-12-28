@@ -1,0 +1,17 @@
+{
+  "repo": "andrenijman-games/platform-test",
+  "repoId": 1515169832,
+  "added": "2026-12-28",
+  "sha": null,
+  "ref": null,
+  "activityId": null,
+  "by": [],
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Room"
+      ]
+    }
+  ]
+}
