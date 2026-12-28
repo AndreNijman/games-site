@@ -104,6 +104,9 @@ export function readGame(text, { hasPackageJson }) {
     });
     return { game: null, problems: [...new Set(problems)] };
   }
+  // The starter's own details. Without this every new repository would put it on the hub.
+  const starter = [["author", "Your Name"], ["name", "Dots"]].filter(([k, v]) => game[k] === v).map(([k]) => k);
+  if (starter.length) return { game: null, problems: [`game.yaml still has the starter's ${starter.join(" and ")}. Fill it in and push.`] };
   game.meta ??= game.genre.join(" · ");
   game.alt ??= `Screenshot of ${game.name} being played`;
   const given = game.build ?? {};

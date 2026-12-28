@@ -6,7 +6,6 @@ export const ART_VERSIONS: Record<string, string> = {
   "casino.png": "01af8b1f25",
   "celeste.png": "fd825a9f76",
   "chess.png": "8b941f0f37",
-  "community-platform-test.png": "8a2d03e982",
   "crownfront.png": "b893cae0ff",
   "defenders.png": "57ad3856ee",
   "drivingblind.png": "36499a32fb",
