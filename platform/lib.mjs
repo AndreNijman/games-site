@@ -15,6 +15,9 @@ export const loadTrust = () => readYaml("platform/trust.yaml");
 const ajv = new Ajv({ allErrors: true, useDefaults: true, strict: false });
 const validate = ajv.compile(JSON.parse(readFileSync(join(ROOT, "platform/game.schema.json"), "utf8")));
 
+/** Friends build with AI agents, so every game carries the rules those read. */
+export const AGENTS_MISSING = "AGENTS.md is missing. Copy it, and CLAUDE.md, from github.com/andrenijman-games/template-game";
+
 // ── trust ────────────────────────────────────────────────────────────────────
 /** "full" or "review". Anything unexpected is "review". */
 export function trustOf(login, trust) {
