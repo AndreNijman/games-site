@@ -7,8 +7,8 @@
 //
 // Outputs: state (skip | invalid | ready), message, sha, auto, plan. The plan
 // travels as a job output rather than a file, so the build can't change it.
-import sharp from "sharp";
-import { addressProblem, decide, loadDeployed, loadPlatform, loadTrust, migrationsFor, pushersSince, readGame, slugOf } from "./lib.mjs";
+import { AGENTS_MISSING, addressProblem, decide, loadDeployed, loadPlatform, loadTrust, migrationsFor, pushersSince, readGame, slugOf } from "./lib.mjs";
+import { pictureProblem } from "./picture.mjs";
 import { fileAt, gh, output, resolves, summary } from "./github.mjs";
 
 const platform = loadPlatform();
@@ -51,9 +51,9 @@ if (problems.length) {
 }
 const shot = await fileAt(full, game.screenshot, sha);
 if (!shot) invalid(`The screenshot ${game.screenshot} isn't in the repository.`);
-const picture = await sharp(shot, { limitInputPixels: 50_000_000 }).metadata().catch(() => null);
-if (!picture || !["png", "jpeg", "webp"].includes(picture.format)) invalid(`${game.screenshot} isn't a PNG, JPEG or WebP picture.`);
-if (picture.width < 800) invalid(`${game.screenshot} is ${picture.width} pixels wide; it needs at least 800.`);
+const picture = await pictureProblem(shot, game.screenshot);
+if (picture) invalid(picture);
+if (!(await fileAt(full, "AGENTS.md", sha))) invalid(AGENTS_MISSING);
 
 // GitHub can take a moment to record a push it has just announced.
 const live = deployed[slug];

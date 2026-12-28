@@ -54,6 +54,13 @@ back and switching the default branch don't get around it.
 Someone with write access to **this** repository can change all of that, so
 friends belong in the organisation, not here.
 
+## AI agents
+
+Friends build their games with agents, so the rules are written for those. The
+full guide is `AGENTS.md` in the organisation's `.github` repository; each game
+carries a short `AGENTS.md` that points to it, and doesn't go live without one.
+`platform/try.mjs` runs the deploy's checks on a game before it is pushed.
+
 ## By hand
 
 - Redeploy a game: Actions → game → Run workflow, with the repository's name.
