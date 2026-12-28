@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import * as lib from "../../platform/lib.mjs";
 import { repoToDeploy, signedByGitHub } from "../../platform/hook/index.js";
 import community from "../../src/data/community.json";
@@ -176,4 +177,8 @@ it("the deploy workflow keeps secrets away from the build", () => {
   expect(build).not.toContain("secrets.");
   expect(build).not.toContain("environment:");
   expect(wf).toContain("'games-auto' || 'games-approval'");
+});
+
+it("every workflow is valid YAML", () => {
+  for (const f of readdirSync(".github/workflows")) expect(parse(readFileSync(`.github/workflows/${f}`, "utf8")).jobs, f).toBeTruthy();
 });

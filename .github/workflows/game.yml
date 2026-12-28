@@ -125,7 +125,8 @@ jobs:
         with: { name: build, path: out }
       # Before anything is live, so a run that stops halfway can be repeated.
       - name: Reserve the address
-        run: platform/commit.sh "chore(games): reserve $HOST" node platform/record.mjs --claim
+        run: |
+          platform/commit.sh "chore(games): reserve $HOST" node platform/record.mjs --claim
       - run: node platform/prepare.mjs out
       - name: Upload to Cloudflare
         run: |
