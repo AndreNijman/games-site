@@ -27,7 +27,11 @@ mkdirSync(join(PUBLIC, "art"), { recursive: true });
 const jobs = new Map();
 for (const g of GAMES) jobs.set(g.image, 1400);
 
+// --only <picture>: leave the others as they are
+const at = process.argv.indexOf("--only");
+const only = at > 0 ? process.argv[at + 1] : null;
 for (const [png, width] of jobs) {
+  if (only && png !== only) continue;
   const out = join(PUBLIC, "art", png.replace(/\.png$/, ".webp"));
   const info = await sharp(join(PUBLIC, png))
     .resize({ width, withoutEnlargement: true })

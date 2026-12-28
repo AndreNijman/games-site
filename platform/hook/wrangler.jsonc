@@ -1,0 +1,10 @@
+{
+  "name": "games-hook",
+  "main": "index.js",
+  "compatibility_date": "2026-08-28",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "routes": [{ "pattern": "games-hook.andrenijman.com", "custom_domain": true }],
+  "vars": { "ORG": "andrenijman-games", "PLATFORM_REPO": "AndreNijman/games-site" }
+}

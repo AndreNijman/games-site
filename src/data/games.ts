@@ -8,6 +8,7 @@
 // two to the same names and screenshots.
 
 import { ART_VERSIONS } from "./art-versions.ts";
+import community from "./community.json" with { type: "json" };
 
 export type Game = {
   host: string;
@@ -36,6 +37,8 @@ export type Game = {
   repo?: string;
 };
 
+/** Andre's own list. Games from the organisation come after it, from
+ * community.json, which the deploy workflow writes (PLATFORM.md). */
 export const GAMES: Game[] = [
   {
     host: "casino.andrenijman.com",
@@ -493,6 +496,7 @@ export const GAMES: Game[] = [
     alt: "ROOK & ROLL in play: pixel-art chess pieces on a wooden board against the bot Nyx, a bishop selected with its moves dotted and the move list beside",
     label: "Play ROOK & ROLL, a free pixel-art chess game online or against nine bots, with puzzles and game review",
   },
+  ...Object.values(community as Record<string, Game>),
 ];
 
 /** The game that joined the hub last; on a tie, the later one in the list. */

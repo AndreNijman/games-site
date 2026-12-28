@@ -1,0 +1,18 @@
+# Who can put games live. This is the whole permission list: edit, push, done.
+#
+#   full     their pushes go live by themselves, in every game
+#   review   they can push and update anything, but going live waits for
+#            Andre to approve it
+#
+# Names are GitHub usernames. Anyone not listed gets `default`. A push only
+# skips approval when everybody who pushed since the last live version is
+# `full`, so nobody's unapproved work rides along with a trusted push. Merging
+# someone's pull request counts as the merger's push.
+
+default: review
+
+people:
+  AndreNijman: full
+  Henery1618: full   # Henry
+  Ethan-VZ: review   # EVZ
+  timothykaempf: review   # Tim

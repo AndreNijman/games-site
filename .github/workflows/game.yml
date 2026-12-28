@@ -1,0 +1,218 @@
+name: game
+
+# Takes one game from the organisation live: check, build, (approval), deploy,
+# hub card. Started by the games-hook Worker on every push, by scan.yml for
+# anything missed, or by hand. See PLATFORM.md.
+#
+# Who skips approval is platform/trust.yaml. The two environments hold the same
+# Cloudflare token; games-approval also has Andre as its required reviewer.
+#
+# The build job runs other people's code. It has no secrets and no permissions,
+# and nothing it makes is trusted beyond being the game's own files.
+
+run-name: Deploy ${{ inputs.repo }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: The game's repository name, without the organisation
+        required: true
+
+permissions: {}
+
+# A newer push replaces an older one, including one waiting for approval.
+concurrency:
+  group: game-${{ inputs.repo }}
+  cancel-in-progress: true
+
+env:
+  REPO: ${{ inputs.repo }}
+
+jobs:
+  check:
+    name: Check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: games-status
+    permissions:
+      contents: read
+    outputs:
+      state: ${{ steps.check.outputs.state }}
+      message: ${{ steps.check.outputs.message }}
+      sha: ${{ steps.check.outputs.sha }}
+      auto: ${{ steps.check.outputs.auto }}
+      plan: ${{ steps.check.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - id: check
+        run: node platform/check.mjs "$REPO"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: app
+        if: steps.check.outputs.sha != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.GAMES_APP_ID }}
+          private-key: ${{ secrets.GAMES_APP_KEY }}
+          owner: andrenijman-games
+          permission-statuses: write
+      - if: steps.check.outputs.sha != ''
+        run: node platform/status.mjs "$REPO" "$SHA" "$([ "$STATE" = ready ] && echo pending || echo failure)" "$MESSAGE"
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SHA: ${{ steps.check.outputs.sha }}
+          STATE: ${{ steps.check.outputs.state }}
+          MESSAGE: ${{ steps.check.outputs.message }}
+
+  build:
+    name: Build
+    needs: check
+    if: needs.check.outputs.state == 'ready'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      PLAN: ${{ needs.check.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: platform, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with:
+          repository: andrenijman-games/${{ inputs.repo }}
+          ref: ${{ needs.check.outputs.sha }}
+          path: game
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: platform
+      - run: platform/platform/build.sh game out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: out/
+          include-hidden-files: true
+          retention-days: 30
+
+  deploy:
+    name: Go live
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: ${{ needs.check.outputs.auto == 'true' && 'games-auto' || 'games-approval' }}
+      url: https://${{ fromJSON(needs.check.outputs.plan).slug }}.andrenijman.com/
+    permissions:
+      contents: write
+    env:
+      PLAN: ${{ needs.check.outputs.plan }}
+      HOST: ${{ fromJSON(needs.check.outputs.plan).slug }}.andrenijman.com
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: build, path: out }
+      # Before anything is live, so a run that stops halfway can be repeated.
+      - name: Reserve the address
+        run: |
+          platform/commit.sh "chore(games): reserve $HOST" node platform/record.mjs --claim
+      - run: node platform/prepare.mjs out
+      - name: Upload to Cloudflare
+        run: |
+          if [ -f out/server/wrangler.json ]; then npx wrangler deploy -c out/server/wrangler.json; fi
+          npx wrangler deploy -c out/front/wrangler.json
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # A new address needs a minute or two for its certificate.
+      - name: It answers
+        run: |
+          want=$([ "$PUBLISH" = true ] && echo 200 || echo 503)
+          for path in / $HEALTH; do
+            for i in $(seq 1 36); do
+              got=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "https://$HOST$path" || true)
+              [ "$got" = "$want" ] && continue 2
+              sleep 5
+            done
+            echo "::error::https://$HOST$path answered $got, not $want"; exit 1
+          done
+        env:
+          PUBLISH: ${{ fromJSON(needs.check.outputs.plan).game.publish }}
+          HEALTH: ${{ fromJSON(needs.check.outputs.plan).game.publish && fromJSON(needs.check.outputs.plan).game.server.health || '' }}
+
+  hub:
+    name: Hub card
+    needs: [check, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    env:
+      PLAN: ${{ needs.check.outputs.plan }}
+      HOST: ${{ fromJSON(needs.check.outputs.plan).slug }}.andrenijman.com
+      SHOT: ${{ fromJSON(needs.check.outputs.plan).game.screenshot }}
+      SHA: ${{ needs.check.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Record it and add the card
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module -e '
+            import { writeFileSync } from "node:fs";
+            import { fileAt } from "./platform/github.mjs";
+            writeFileSync(process.env.RUNNER_TEMP + "/shot", await fileAt(JSON.parse(process.env.PLAN).repo, process.env.SHOT, process.env.SHA));'
+          platform/commit.sh "chore(games): $HOST is live at ${SHA:0:7}" platform/card.sh "$RUNNER_TEMP/shot" "$RUNNER_TEMP/hub"
+          if [ "$(cat "$RUNNER_TEMP/hub")" = true ]; then gh workflow run site.yml --ref main; fi
+
+  report:
+    name: Report
+    needs: [check, build, deploy, hub]
+    if: ${{ always() && !cancelled() && needs.check.outputs.state == 'ready' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: games-status
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.GAMES_APP_ID }}
+          private-key: ${{ secrets.GAMES_APP_KEY }}
+          owner: andrenijman-games
+          permission-statuses: write
+      - run: |
+          if [ "$BUILD" != success ]; then set -- failure "The build failed. Open this for the log."
+          elif [ "$DEPLOY" != success ]; then set -- failure "It didn't go live: not approved, or the upload failed."
+          elif [ "$HUB" != success ]; then set -- error "It's live, but its hub card wasn't updated."
+          else set -- success "Live" "https://$SLUG.andrenijman.com/"; fi
+          node platform/status.mjs "$REPO" "$SHA" "$@"
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SHA: ${{ needs.check.outputs.sha }}
+          SLUG: ${{ fromJSON(needs.check.outputs.plan).slug }}
+          BUILD: ${{ needs.build.result }}
+          DEPLOY: ${{ needs.deploy.result }}
+          HUB: ${{ needs.hub.result }}

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GAMES, artFile, artPath, newestGame, type Game } from "../../src/data/games";
+import community from "../../src/data/community.json";
 import { holes, layout, orderGames } from "../../src/data/order";
 
 // The Worker's own table, read out of worker/index.js without running the
@@ -25,7 +26,9 @@ function workerGames(): Record<string, { name: string; image: string; credit?: s
 // Wiki Race is its own Cloudflare Worker (client and rooms on one host).
 // So are the five party games on the shared party kit.
 const PARTY_KIT = ["gullible", "gumption", "slapdash", "headcount", "earworm"].map((name) => `${name}.andrenijman.com`);
-const OUTSIDE_WORKER = new Set<string>(["casino.andrenijman.com", "openfront.andrenijman.com", "odd.andrenijman.com", "bigbang.andrenijman.com", "windbags.andrenijman.com", "cham.andrenijman.com", "basket.andrenijman.com", "tumblers.andrenijman.com", "wikirace.andrenijman.com", ...PARTY_KIT]);
+const OUTSIDE_WORKER = new Set<string>(["casino.andrenijman.com", "openfront.andrenijman.com", "odd.andrenijman.com", "bigbang.andrenijman.com", "windbags.andrenijman.com", "cham.andrenijman.com", "basket.andrenijman.com", "tumblers.andrenijman.com", "wikirace.andrenijman.com", ...PARTY_KIT,
+  // and every game from the organisation (PLATFORM.md)
+  ...Object.values(community as Record<string, Game>).map((g) => g.host)]);
 
 describe("the hub and the Worker agree", () => {
   const worker = workerGames();
