@@ -17,7 +17,8 @@ the next deploy.
 A version skips approval only when everyone who pushed since the last live
 version is `full`. The names come from GitHub's record of who pushed, not from
 commits, where anyone can write any name. Merging a pull request counts as the
-merger's push.
+merger's push. Pushing on top of someone's unapproved work, putting an old version
+back and switching the default branch don't get around it.
 
 ## What happens on a push
 
@@ -28,8 +29,10 @@ merger's push.
    It runs nothing from the game.
 3. **Build** runs the game's install, checks and build. It has no secrets.
 4. **Go live** runs in the environment `games-auto` or `games-approval`. The
-   game becomes its own Worker, `game-<name>`, configured only by
-   `platform/lib.mjs`; a wrangler file in the repository is ignored.
+   address is reserved in `platform/deployed/`, then the game becomes a Worker,
+   `game-<name>`. A game with online play gets a second one with no address,
+   `game-<name>-server`, for its own code. `platform/lib.mjs` writes both
+   configs; a wrangler file in the repository is ignored.
 5. **Hub card** records the version in `platform/deployed/`, adds the card to
    `src/data/community.json` and rebuilds the hub.
 6. The result shows on the commit in the game's repository.
@@ -41,8 +44,8 @@ merger's push.
 - The build can't change the approval decision or the Worker's config: both
   travel as job outputs, not files.
 - Every game shares the `andrenijman.com` cookie domain. `platform/entry.js`
-  removes the site's login cookies before a game's server sees a request, and
-  the guard takes admin forms only from the hub's own pages.
+  removes the site's login cookies before passing a request to the game's
+  server, which runs in a separate Worker so it can't tamper with that. The guard takes admin forms only from the hub's own pages.
 - No job here restores an npm cache, because a game's build could have written
   to it.
 - An address stays with the repository that first took it. Names on the hub,
@@ -55,8 +58,8 @@ friends belong in the organisation, not here.
 
 - Redeploy a game: Actions → game → Run workflow, with the repository's name.
 - Take one down: `publish: false` in its `game.yaml`. Saved data is kept.
-- Release an address: delete the Worker `game-<name>` in Cloudflare (this
-  deletes its saved data) and `platform/deployed/<name>.json`.
+- Release an address: delete the Workers `game-<name>` and
+  `game-<name>-server` in Cloudflare (this deletes its saved data) and `platform/deployed/<name>.json`.
 
 ## Settings
 
@@ -64,7 +67,7 @@ friends belong in the organisation, not here.
 |---|---|---|
 | Variable | `GAMES_APP_ID` | the GitHub App, installed on the organisation and this repository |
 | Environment `games-status` | `GAMES_APP_KEY` | its private key, to report on commits |
-| Environments `games-auto`, `games-approval` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Workers Scripts: Edit on the account; Workers Routes: Edit, DNS: Edit and Zone: Read on andrenijman.com |
+| Environments `games-auto`, `games-approval` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Workers Scripts: Edit on the account; Workers Routes: Edit and Zone: Read on andrenijman.com |
 | Worker `games-hook` | `WEBHOOK_SECRET`, `APP_ID`, `APP_KEY` | the App's webhook secret, id and key (PKCS#8) |
 
 All three environments accept only `main`.

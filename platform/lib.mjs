@@ -24,19 +24,25 @@ export function trustOf(login, trust) {
 }
 
 /**
- * Who pushed to the default branch since the live version, from GitHub's own
- * record of pushes (newest first). Commit authors are not used: anyone can
- * write any name in a commit. Null when the record doesn't hold this version.
+ * Who pushed since the live version, from GitHub's own record of pushes
+ * (newest first). Commit authors are not used: anyone can write any name in a
+ * commit. `live` is what the platform recorded at the last deploy.
+ *
+ * Every push newer than the recorded one counts, even if the branch was later
+ * put back: someone may have built on it meanwhile. For a first version, or
+ * when the default branch isn't the one last deployed, pushes to every branch
+ * count, so switching branches can't leave a name behind. Null when the record
+ * doesn't reach far enough back, which means approval.
  */
-export function pushersSince(activity, head, deployedSha) {
-  const start = activity.findIndex((a) => a.after === head);
-  if (start < 0) return null;
-  const who = new Set();
-  for (const a of activity.slice(start)) {
-    if (deployedSha && a.after === deployedSha) break;
-    who.add(a.actor?.login ?? "(unknown)");
-  }
-  return [...who];
+export function pushersSince(activity, { head, ref, live, complete = true }) {
+  const onRef = activity.filter((a) => a.ref === ref);
+  const entry = onRef.find((a) => a.after === head);
+  if (!entry) return null;
+  const sameBranch = live?.activityId && live.ref === ref;
+  const pool = sameBranch ? onRef : activity;
+  const end = sameBranch ? pool.findIndex((a) => a.id === live.activityId) : pool.length;
+  if (end < 0 || (!sameBranch && !complete)) return null;
+  return { activityId: entry.id, pushers: [...new Set(pool.slice(0, end).map((a) => a.actor?.login ?? "(unknown)"))] };
 }
 
 /** Whether a version goes live by itself, and who it is waiting on if not. */
@@ -117,64 +123,74 @@ export function migrationsFor(game, previous = []) {
 }
 
 /**
- * The only wrangler config a game is ever deployed with. The deploy job writes
- * it from checked values; a wrangler file in the repository is ignored.
+ * The only wrangler configs a game is ever deployed with. The deploy job writes
+ * them from checked values; a wrangler file in the repository is ignored.
+ *
+ * `front` has the address and the game's files. `server` is the game's own
+ * code, in a Worker of its own with no address: only the front can call it, so
+ * it runs apart from the code that takes the site's login cookies off.
  */
-export function workerConfig({ slug, game, platform, migrations }) {
+export function workerConfigs({ slug, game, platform, migrations }) {
   const host = `${slug}.${platform.zone}`;
   const offline = !game.publish;
-  const code = Boolean(game.server) || offline || migrations.length > 0;
-  return {
-    name: `game-${slug}`,
+  const common = {
     compatibility_date: platform.compatibilityDate,
     compatibility_flags: ["nodejs_compat"],
     workers_dev: false,
     preview_urls: false,
     observability: { enabled: true },
-    routes: [{ pattern: host, custom_domain: true }],
-    ...(code ? {
-      main: "worker/index.js",
+  };
+  const serving = Boolean(game.server) && !offline;
+  return {
+    front: {
+      name: `game-${slug}`,
+      ...common,
+      routes: [{ pattern: host, custom_domain: true }],
+      ...(serving || offline ? { main: "index.js", no_bundle: true } : {}),
+      ...(serving ? { services: [{ binding: "SERVER", service: `game-${slug}-server` }] } : {}),
+      assets: {
+        directory: "../site",
+        not_found_handling: "404-page",
+        ...(serving || offline ? { run_worker_first: offline ? true : game.server.paths } : {}),
+      },
+    },
+    server: serving ? {
+      name: `game-${slug}-server`,
+      ...common,
+      main: "index.js",
       no_bundle: true,
       find_additional_modules: true,
-      base_dir: "worker",
       rules: [
         { type: "ESModule", globs: ["**/*.js", "**/*.mjs"], fallthrough: false },
         { type: "CompiledWasm", globs: ["**/*.wasm"], fallthrough: false },
       ],
-      vars: { ...(game.server?.vars ?? {}), ALLOWED_ORIGINS: `https://${host}` },
-    } : {}),
-    assets: {
-      directory: "site",
-      not_found_handling: "404-page",
-      ...(code ? { binding: "ASSETS", run_worker_first: offline ? true : game.server?.paths ?? [] } : {}),
-    },
-    ...(migrations.length ? {
-      durable_objects: { bindings: Object.entries(game.server?.rooms ?? {}).map(([name, class_name]) => ({ name, class_name })) },
-      migrations,
-    } : {}),
+      vars: { ...(game.server.vars ?? {}), ALLOWED_ORIGINS: `https://${host}` },
+      ...(migrations.length ? {
+        durable_objects: { bindings: Object.entries(game.server.rooms ?? {}).map(([name, class_name]) => ({ name, class_name })) },
+        migrations,
+      } : {}),
+    } : null,
   };
 }
 
+/** The front's code: platform/entry.js, on or offline. */
+export const frontEntry = (game) =>
+  readFileSync(join(ROOT, "platform/entry.js"), "utf8").replace("__OFFLINE__", String(!game.publish));
+
 /**
- * The Worker's entry. The game's own server is a separate module behind it and
- * never sees the site's login cookies: those are set for all of
- * andrenijman.com, so browsers send them to every game. The deploy job writes
- * this, out of reach of the game's build. A class the game no longer uses stays
- * exported as an empty one, so what players saved in it isn't deleted.
+ * The server's entry. A class the game no longer uses stays exported as an
+ * empty one, so what players saved in it isn't deleted.
  */
-export function workerEntry({ game, migrations }) {
+export function serverEntry({ game, migrations }) {
+  const current = new Set(Object.values(game.server.rooms ?? {}));
   const classes = migrations.flatMap((m) => m.new_sqlite_classes);
-  const current = new Set(Object.values(game.server?.rooms ?? {}));
   const live = classes.filter((c) => current.has(c));
   const retired = classes.filter((c) => !current.has(c));
   return [
     ...(retired.length ? [`import { DurableObject } from "cloudflare:workers";`] : []),
-    ...(game.server ? [`import game from "./game/index.js";`] : []),
-    ...(live.length ? [`export { ${live.join(", ")} } from "./game/index.js";`] : []),
+    `export { ${["default", ...live].join(", ")} } from "./game/index.js";`,
     ...retired.map((c) => `export class ${c} extends DurableObject {}`),
-    readFileSync(join(ROOT, "platform/entry.js"), "utf8")
-      .replace("__OFFLINE__", String(!game.publish))
-      .replace("__GAME__", game.server ? "game" : "null"),
+    "",
   ].join("\n");
 }
 

@@ -2609,7 +2609,9 @@ function shell(title, content, status = 200, head = "") {
       "Cache-Control": "no-store",
       "Accept-CH": ACCEPT_CH,
       "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src https://games.andrenijman.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-      "Referrer-Policy": "no-referrer",
+      // Not no-referrer: that makes a browser send "Origin: null" with these
+      // pages' own forms, and the admin pages check the origin.
+      "Referrer-Policy": "same-origin",
       "X-Content-Type-Options": "nosniff",
     },
   });

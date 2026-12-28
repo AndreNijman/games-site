@@ -1,21 +1,27 @@
 #!/usr/bin/env node
-// Turns a finished build into something wrangler can upload: writes the
-// config and the Worker's entry around the game's files. Runs in the deploy
-// job, from the checked plan, and runs nothing of the game's.
+// Turns a finished build into what wrangler uploads: front/ (the address, the
+// files and the platform's own code) and, for online play, server/ (the game's
+// code). Runs in the deploy job, from the checked plan, and runs nothing of the
+// game's.
 //
 //   PLAN='{...}' node platform/prepare.mjs <build folder>
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { loadPlatform, workerConfig, workerEntry } from "./lib.mjs";
+import { frontEntry, loadPlatform, serverEntry, workerConfigs } from "./lib.mjs";
 
 const dir = resolve(process.argv[2]);
 const plan = JSON.parse(process.env.PLAN);
-const config = workerConfig({ ...plan, platform: loadPlatform() });
-if (config.main) {
-  rmSync(join(dir, "worker"), { recursive: true, force: true });
-  mkdirSync(join(dir, "worker"));
-  writeFileSync(join(dir, "worker/index.js"), workerEntry(plan));
-  if (plan.game.server) cpSync(join(dir, "server"), join(dir, "worker/game"), { recursive: true });
+const { front, server } = workerConfigs({ ...plan, platform: loadPlatform() });
+const fresh = (name) => { rmSync(join(dir, name), { recursive: true, force: true }); mkdirSync(join(dir, name)); };
+const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
+
+fresh("front");
+writeFileSync(join(dir, "front/wrangler.json"), json(front));
+if (front.main) writeFileSync(join(dir, "front/index.js"), frontEntry(plan.game));
+fresh("server");
+if (server) {
+  cpSync(join(dir, "code"), join(dir, "server/game"), { recursive: true });
+  writeFileSync(join(dir, "server/index.js"), serverEntry(plan));
+  writeFileSync(join(dir, "server/wrangler.json"), json(server));
 }
-writeFileSync(join(dir, "wrangler.json"), `${JSON.stringify(config, null, 2)}\n`);
-console.log(`${config.name} → ${config.routes[0].pattern}`);
+console.log(`${front.name}${server ? ` with ${server.name}` : ""} → ${front.routes[0].pattern}`);

@@ -78,7 +78,7 @@ section { padding: clamp(58px, 9vh, 104px) 0; }
 @media (min-width: 1060px) { .games { grid-template-columns: repeat(3, 1fr); } }
 .game { text-decoration: none; display: flex; flex-direction: column; background: var(--surface-raised); }
 .game img { width: 100%; aspect-ratio: 1000 / 525; object-fit: cover; border-bottom: var(--edge); }
-.game__body { padding: 16px 18px 18px; }
+.game__body { padding: 16px 18px 18px; overflow-wrap: anywhere; }
 .game__body h3 { margin-bottom: 5px; }
 .game__body p { margin: 0; font-size: 14.5px; color: var(--text-secondary); line-height: 1.5; }
 .game__kind {

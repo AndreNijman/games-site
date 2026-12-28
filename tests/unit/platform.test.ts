@@ -7,29 +7,51 @@ import community from "../../src/data/community.json";
 import { GAMES } from "../../src/data/games";
 
 const trust = { default: "review", people: { Andre: "full", Henry: "full", Evz: "review" } };
-const push = (login: string | null, after: string) => ({ actor: login && { login }, after });
-const verdict = (activity: unknown[], head: string, live?: string) => lib.decide(lib.pushersSince(activity, head, live), trust);
+let ids = 0;
+const M = "refs/heads/main";
+const push = (login: string | null, after: string, ref = M) => ({ id: ++ids, actor: login && { login }, after, ref });
+type Push = ReturnType<typeof push>;
+/** `activity` is newest first; `at` is the push that was deployed last. */
+const verdict = (activity: Push[], head: string, at?: Push, ref = M, complete = true) =>
+  lib.decide(lib.pushersSince(activity, { head, ref, complete, live: at && { activityId: at.id, ref: at.ref } })?.pushers, trust);
 
 describe("who goes live by themselves", () => {
   it("a trusted push does, a reviewed or unknown person's waits", () => {
-    expect(verdict([push("Henry", "b"), push("Evz", "a")], "b", "a").auto).toBe(true);
+    const old = push("Evz", "a");
+    expect(verdict([push("Henry", "b"), old], "b", old).auto).toBe(true);
     expect(verdict([push("henry", "b")], "b").auto).toBe(true);
     expect(verdict([push("Evz", "b")], "b")).toEqual({ auto: false, waitingOn: ["Evz"] });
     expect(verdict([push("Tim", "b")], "b").auto).toBe(false);
     expect(verdict([push(null, "b")], "b").auto).toBe(false);
   });
   it("a trusted push on top of unapproved work waits too", () => {
-    expect(verdict([push("Henry", "c"), push("Evz", "b"), push("Henry", "a")], "c", "a")).toEqual({ auto: false, waitingOn: ["Evz"] });
+    const live = push("Henry", "a");
+    expect(verdict([push("Henry", "c"), push("Evz", "b"), live], "c", live)).toEqual({ auto: false, waitingOn: ["Evz"] });
   });
-  it("waits when GitHub has no record of the version", () => {
+  it("putting the live version back doesn't hide what was pushed in between", () => {
+    const live = push("Henry", "L");
+    expect(verdict([push("Henry", "H"), push("Evz", "L"), push("Evz", "E1"), live], "H", live).auto).toBe(false);
+    expect(verdict([push("Evz", "L"), push("Evz", "E1"), live], "L", live).auto).toBe(false);
+  });
+  it("switching the default branch doesn't either", () => {
+    const live = push("Henry", "L");
+    const feature = push("Henry", "H", "refs/heads/feature");
+    expect(verdict([feature, push("Evz", "E1"), live], "H", live, "refs/heads/feature").auto).toBe(false);
+    expect(verdict([feature, push("Evz", "E1")], "H", undefined, "refs/heads/feature").auto).toBe(false);
+  });
+  it("other branches don't hold up a trusted push", () => {
+    const live = push("Henry", "L");
+    expect(verdict([push("Evz", "x", "refs/heads/wip"), push("Henry", "H"), live], "H", live).auto).toBe(true);
+  });
+  it("deploying the same version again needs nobody", () => {
+    const live = push("Evz", "a");
+    expect(verdict([live], "a", live).auto).toBe(true);
+  });
+  it("waits when GitHub's record doesn't reach far enough", () => {
     expect(verdict([push("Henry", "a")], "z").auto).toBe(false);
     expect(verdict([], "z").auto).toBe(false);
-  });
-  it("ignores pushes newer than the version being deployed", () => {
-    expect(verdict([push("Evz", "c"), push("Henry", "b"), push("Henry", "a")], "b", "a").auto).toBe(true);
-  });
-  it("counts putting an old version back as a new push", () => {
-    expect(verdict([push("Evz", "a"), push("Henry", "b"), push("Henry", "a")], "a", "b").auto).toBe(false);
+    expect(verdict([push("Henry", "b")], "b", push("Henry", "a")).auto).toBe(false);
+    expect(verdict([push("Henry", "b")], "b", undefined, M, false).auto).toBe(false);
   });
   it("treats a misspelt level as review", () => {
     expect(lib.trustOf("X", { default: "ful", people: { X: "yes" } })).toBe("review");
@@ -94,27 +116,39 @@ describe("game.yaml", () => {
 
 describe("the Worker a game becomes", () => {
   const platform = lib.loadPlatform();
-  const config = (game: unknown, migrations: unknown[] = []) => lib.workerConfig({ slug: "pong", game, platform, migrations });
+  const configs = (game: unknown, migrations: unknown[] = []): { front: any; server: any } => lib.workerConfigs({ slug: "pong", game, platform, migrations });
+  const ONLINE = "server: { main: s.js, rooms: { ROOMS: Room } }\n";
   it("is only files when there is no server", () => {
-    const c = config(read().game);
-    expect(c.main).toBeUndefined();
-    expect(c.routes).toEqual([{ pattern: "pong.andrenijman.com", custom_domain: true }]);
+    const { front, server } = configs(read().game);
+    expect(front.main).toBeUndefined();
+    expect(server).toBeNull();
+    expect(front.routes).toEqual([{ pattern: "pong.andrenijman.com", custom_domain: true }]);
+  });
+  it("keeps the game's server in a Worker of its own, with no address", () => {
+    const game = read(ONLINE).game;
+    const { front, server } = configs(game, lib.migrationsFor(game));
+    expect(front.services).toEqual([{ binding: "SERVER", service: "game-pong-server" }]);
+    expect(server.routes).toBeUndefined();
+    expect(server.workers_dev).toBe(false);
+    expect(lib.frontEntry(game)).not.toContain("import");
   });
   it("adds a migration per new class and never drops one", () => {
-    const one = read("server: { main: s.js, rooms: { ROOMS: Room } }\n").game;
+    const one = read(ONLINE).game;
     const two = read("server: { main: s.js, rooms: { ROOMS: Room, LOBBY: Lobby } }\n").game;
     const m1 = lib.migrationsFor(one);
     const m2 = lib.migrationsFor(two, m1);
     expect(m2).toEqual([{ tag: "v1", new_sqlite_classes: ["Room"] }, { tag: "v2", new_sqlite_classes: ["Lobby"] }]);
     expect(lib.migrationsFor(two, m2)).toBe(m2);
-    const entry = lib.workerEntry({ game: one, migrations: m2 });
-    expect(entry).toContain('export { Room } from "./game/index.js"');
+    const entry = lib.serverEntry({ game: one, migrations: m2 });
+    expect(entry).toContain('export { default, Room } from "./game/index.js"');
     expect(entry).toContain("export class Lobby extends DurableObject {}");
   });
   it("answers for itself when it is offline", () => {
-    const c = config(read("publish: false\n").game);
-    expect(c.assets.run_worker_first).toBe(true);
-    expect(lib.workerEntry({ game: read("publish: false\n").game, migrations: [] })).toContain("const OFFLINE = true");
+    const { game } = read(`publish: false\n${ONLINE}`);
+    const { front, server } = configs(game);
+    expect(front.assets.run_worker_first).toBe(true);
+    expect(server).toBeNull();
+    expect(lib.frontEntry(game)).toContain("const OFFLINE = true");
   });
 });
 

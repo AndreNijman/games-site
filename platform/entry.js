@@ -1,5 +1,6 @@
+// In front of a game's own server. The site's login cookies are set for all of
+// andrenijman.com, so browsers send them to every game; they stop here.
 const OFFLINE = __OFFLINE__;
-const GAME = __GAME__;
 const SITE_COOKIES = /^(games_|CF_)/i;
 
 function withoutSiteCookies(request) {
@@ -18,12 +19,11 @@ const OFFLINE_PAGE = `<!doctype html><html lang="en"><meta charset="utf-8"><meta
 <p>This game is offline at the moment. <a style="color:inherit" href="https://games.andrenijman.com/">More games</a></p>`;
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     if (OFFLINE) {
       return new Response(OFFLINE_PAGE, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
-    if (!GAME?.fetch) return env.ASSETS.fetch(request);
-    const response = await GAME.fetch(withoutSiteCookies(request), env, ctx);
+    const response = await env.SERVER.fetch(withoutSiteCookies(request));
     if (response.status === 101 || !response.headers.has("Set-Cookie")) return response;
     // A game's cookies stay its own: never set for the other sites.
     const own = new Response(response.body, response);

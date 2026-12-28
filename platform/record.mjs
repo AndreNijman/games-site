@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// After a deploy: records what is live in platform/deployed/ and puts the
-// game's card on the hub, or takes it off when the game is offline.
+// Keeps platform/deployed/, and the game's card on the hub.
 //
-//   PLAN='{...}' node platform/record.mjs <screenshot file>
+//   PLAN='{...}' node platform/record.mjs --claim            before the first upload: the address
+//                                                          and its saved-data classes are this game's
+//   PLAN='{...}' node platform/record.mjs <screenshot file>  after a deploy: what is live, and the card
 //
 // Output: hub=true when the hub has to be rebuilt.
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -11,14 +12,20 @@ import sharp from "sharp";
 import { hubEntry, loadPlatform, ROOT } from "./lib.mjs";
 import { output } from "./github.mjs";
 
-const { slug, repo, repoId, sha, by, game, migrations } = JSON.parse(process.env.PLAN);
+const { slug, repo, repoId, sha, ref, activityId, by, game, migrations } = JSON.parse(process.env.PLAN);
 const platform = loadPlatform();
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth" }).format(new Date());
 
 const recordFile = join(ROOT, "platform/deployed", `${slug}.json`);
 const before = existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, "utf8")) : null;
 const added = before?.added ?? today;
-writeFileSync(recordFile, `${JSON.stringify({ repo, repoId, sha, by, added, migrations }, null, 2)}\n`);
+if (before && before.repoId !== repoId) throw new Error(`${slug} belongs to ${before.repo}`);
+const claim = process.argv[2] === "--claim";
+const live = claim
+  ? { sha: before?.sha ?? null, ref: before?.ref ?? null, activityId: before?.activityId ?? null, by: before?.by ?? [] }
+  : { sha, ref, activityId, by };
+writeFileSync(recordFile, `${JSON.stringify({ repo, repoId, added, ...live, migrations }, null, 2)}\n`);
+if (claim) process.exit(0);
 
 const listFile = join(ROOT, "src/data/community.json");
 const list = JSON.parse(readFileSync(listFile, "utf8"));

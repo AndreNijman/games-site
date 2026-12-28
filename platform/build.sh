@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a game into <out>/site and, if it has one, its server into
-# <out>/server/index.js. This runs the game's own code, so the job it runs in
+# <out>/code/index.js. This runs the game's own code, so the job it runs in
 # holds no secrets.
 #   PLAN='{...}' platform/build.sh <game checkout> <out>
 set -euo pipefail
@@ -34,6 +34,6 @@ if [ -n "$main" ]; then
   [ -f "$game/$main" ] || { echo "::error::server.main is $main, which isn't in the repository"; exit 1; }
   (cd "$game" && "$platform/node_modules/.bin/esbuild" "./$main" --bundle --format=esm --target=es2024 \
     --conditions=workerd,worker,browser --external:'cloudflare:*' --external:'node:*' \
-    --loader:.wasm=copy --outfile="$out/server/index.js")
+    --loader:.wasm=copy --outfile="$out/code/index.js")
 fi
 echo "Built $count files, $(du -sh "$out/site" | cut -f1)"

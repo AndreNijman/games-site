@@ -111,21 +111,26 @@ jobs:
       name: ${{ needs.check.outputs.auto == 'true' && 'games-auto' || 'games-approval' }}
       url: https://${{ fromJSON(needs.check.outputs.plan).slug }}.andrenijman.com/
     permissions:
-      contents: read
+      contents: write
     env:
       PLAN: ${{ needs.check.outputs.plan }}
       HOST: ${{ fromJSON(needs.check.outputs.plan).slug }}.andrenijman.com
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { ref: main }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
       - uses: actions/download-artifact@v4
         with: { name: build, path: out }
+      # Before anything is live, so a run that stops halfway can be repeated.
+      - name: Reserve the address
+        run: platform/commit.sh "chore(games): reserve $HOST" node platform/record.mjs --claim
       - run: node platform/prepare.mjs out
       - name: Upload to Cloudflare
-        run: npx wrangler deploy -c out/wrangler.json
+        run: |
+          if [ -f out/server/wrangler.json ]; then npx wrangler deploy -c out/server/wrangler.json; fi
+          npx wrangler deploy -c out/front/wrangler.json
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -155,6 +160,7 @@ jobs:
       actions: write
     env:
       PLAN: ${{ needs.check.outputs.plan }}
+      HOST: ${{ fromJSON(needs.check.outputs.plan).slug }}.andrenijman.com
       SHOT: ${{ fromJSON(needs.check.outputs.plan).game.screenshot }}
       SHA: ${{ needs.check.outputs.sha }}
     steps:
@@ -171,26 +177,8 @@ jobs:
             import { writeFileSync } from "node:fs";
             import { fileAt } from "./platform/github.mjs";
             writeFileSync(process.env.RUNNER_TEMP + "/shot", await fileAt(JSON.parse(process.env.PLAN).repo, process.env.SHOT, process.env.SHA));'
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          slug=$(node -p 'JSON.parse(process.env.PLAN).slug')
-          for attempt in 1 2 3 4 5; do
-            git fetch -q origin main && git reset -q --hard origin/main
-            : > "$RUNNER_TEMP/out"
-            GITHUB_OUTPUT="$RUNNER_TEMP/out" node platform/record.mjs "$RUNNER_TEMP/shot"
-            image=$(grep -A1 '^image<<' "$RUNNER_TEMP/out" | tail -1)
-            hub=$(grep -A1 '^hub<<' "$RUNNER_TEMP/out" | tail -1)
-            [ "$hub" = true ] && npm run -s art -- --only "$image"
-            git add platform/deployed src/data public
-            git diff --cached --quiet && exit 0
-            git commit -q -m "chore(games): $slug is live at ${SHA:0:7}"
-            if git push -q origin HEAD:main; then
-              [ "$hub" = true ] && gh workflow run site.yml --ref main
-              exit 0
-            fi
-            sleep $((attempt * 3))
-          done
-          echo "::error::Could not record the deploy"; exit 1
+          platform/commit.sh "chore(games): $HOST is live at ${SHA:0:7}" platform/card.sh "$RUNNER_TEMP/shot" "$RUNNER_TEMP/hub"
+          if [ "$(cat "$RUNNER_TEMP/hub")" = true ]; then gh workflow run site.yml --ref main; fi
 
   report:
     name: Report
