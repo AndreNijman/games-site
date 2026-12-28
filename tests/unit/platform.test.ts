@@ -182,3 +182,9 @@ it("the deploy workflow keeps secrets away from the build", () => {
 it("every workflow is valid YAML", () => {
   for (const f of readdirSync(".github/workflows")) expect(parse(readFileSync(`.github/workflows/${f}`, "utf8")).jobs, f).toBeTruthy();
 });
+
+it("doesn't put the untouched starter on the hub", () => {
+  const { game, problems } = lib.readGame("name: Dots\ndescription: A tiny game to start from, with dots that move about.\nauthor: Your Name\ngenre: [Arcade]\nscreenshot: a.png\n", { hasPackageJson: true });
+  expect(game).toBeNull();
+  expect(problems[0]).toContain("author and name");
+});
