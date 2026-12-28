@@ -1,1 +1,22 @@
-{}
+{
+  "platform-test": {
+    "host": "platform-test.andrenijman.com",
+    "added": "2026-12-28",
+    "name": "Dots",
+    "genre": [
+      "Arcade",
+      "Multiplayer"
+    ],
+    "description": "A tiny game to start from. Move your dot with the arrow keys, alone or with friends in an online room.",
+    "meta": "Arrow keys · alone or in online rooms",
+    "credit": "made by Your Name",
+    "image": "community-platform-test.png",
+    "alt": "Dots in play: three coloured dots on a dark field, each with a player name beneath it",
+    "label": "Play Dots, a free browser game by Your Name",
+    "author": {
+      "@type": "Person",
+      "name": "Your Name",
+      "url": "https://github.com/andrenijman-games/platform-test"
+    }
+  }
+}
