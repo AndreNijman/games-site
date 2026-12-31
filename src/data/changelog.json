@@ -637,7 +637,8 @@
         7726616965,
         7726749954,
         7730467080,
-        8700238960
+        8700238960,
+        8982823855
       ],
       "updates": [
         {
@@ -813,6 +814,28 @@
             }
           ],
           "summary": "The god mode code now works on every screen, not only during a started local Spell Chess game. Typing it outside a game arms god mode for your next local Spell Chess game. In an online game, the code now shows a message explaining why it cannot apply.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 8982823855,
+          "at": "2026-12-31T10:45:40Z",
+          "sha": "2fb843bdec3c6af325c95f77ca3a6a46e4ddcf0a",
+          "counts": {
+            "new": 0,
+            "fixed": 0,
+            "improved": 0,
+            "other": 1,
+            "hidden": 1
+          },
+          "commits": [
+            {
+              "sha": "5b985d2b6c75147adeb77ba6a70499ef31253c45",
+              "kind": "other",
+              "text": "Add Quantum Chess: a variant with broken physics, bots and untimed online play"
+            }
+          ],
+          "summary": "A new Quantum Chess variant with altered piece movement, a sliding board, and rule changes that come into play as the game goes on. It can be played against bots or online without a clock.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
