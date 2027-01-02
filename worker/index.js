@@ -1566,18 +1566,18 @@ async function feedbackAdminPage(request, env, url, email) {
   `).all()).results || [];
   const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM feedback WHERE done_at IS NULL").first();
   const qs = all ? "?show=all" : "";
-  const item = (r) => `<tr${r.done_at ? ` class="muted"` : ""}>
-    <td>${escapeHtml(FEEDBACK_LABELS[r.kind] || r.kind)}${r.game ? `<small>${escapeHtml(r.game)}</small>` : ""}<small>${escapeHtml(r.created_at)} UTC</small></td>
-    <td style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(r.message)}</td>
-    <td>${r.username ? escapeHtml(r.username) : `<span class="muted">guest</span>`}${r.contact ? `<small>${escapeHtml(r.contact)}</small>` : ""}<small><a href="/_guard/admin?q=${encodeURIComponent(r.device_id || "")}">device</a></small></td>
-    <td><form method="post" action="/_guard/admin/feedback${qs}" class="actions"><input type="hidden" name="id" value="${Number(r.id)}">
+  const item = (r) => `<li${r.done_at ? ` class="done"` : ""}>
+    <p class="said">${escapeHtml(r.message)}</p>
+    <p class="aside">${escapeHtml(FEEDBACK_LABELS[r.kind] || r.kind)}${r.game ? `, ${escapeHtml(r.game)}` : ""}. From ${r.username ? escapeHtml(r.username) : "a guest"}${r.contact ? ` (${escapeHtml(r.contact)})` : ""}, ${escapeHtml(formatAdminTime(r.created_at))}. <a href="/_guard/admin?q=${encodeURIComponent(r.device_id || "")}">Their device</a></p>
+    <form method="post" action="/_guard/admin/feedback${qs}" class="row"><input type="hidden" name="id" value="${Number(r.id)}">
       ${r.done_at ? `<button name="action" value="undo">Reopen</button>` : `<button name="action" value="done">Done</button>`}
-      <button class="danger" name="action" value="delete">Delete</button></form></td></tr>`;
-  return shell("Feedback", `<main class="admin">
-    <header class="admin-title"><div><p class="kicker"><a href="/_guard/admin">ACCESS CONTROL</a> / FEEDBACK</p><h1>Feedback</h1><p class="summary-line">${Number(open?.n) || 0} open · sent from the form on the hub</p></div><p>${escapeHtml(email)}</p></header>
-    <nav class="admin-tabs" aria-label="Feedback filters"><a href="/_guard/admin/feedback"${all ? "" : ` aria-current="page"`}>Open</a><a href="/_guard/admin/feedback?show=all"${all ? ` aria-current="page"` : ""}>All</a></nav>
-    ${rows.length ? `<div class="table"><table><thead><tr><th>KIND</th><th>MESSAGE</th><th>FROM</th><th></th></tr></thead><tbody>${rows.map(item).join("")}</tbody></table></div>` : `<p class="empty-state">Nothing ${all ? "here yet" : "open"}.</p>`}
-  </main>`);
+      <button class="danger" name="action" value="delete">Delete</button></form></li>`;
+  const count = Number(open?.n) || 0;
+  return shell("Feedback", adminFrame("feedback", email, `
+    <h1>${count ? `${count} ${count === 1 ? "message" : "messages"} to deal with` : "No feedback waiting"}</h1>
+    <p class="lead">Sent from the form on the games page.</p>
+    <nav class="tabs" aria-label="Feedback filters"><a href="/_guard/admin/feedback"${all ? "" : ` aria-current="page"`}>Open</a><a href="/_guard/admin/feedback?show=all"${all ? ` aria-current="page"` : ""}>All</a></nav>
+    ${rows.length ? `<ul class="messages">${rows.map(item).join("")}</ul>` : `<p class="empty">Nothing ${all ? "here yet" : "open"}.</p>`}`));
 }
 function cleanText(value, max) {
   return String(value ?? "").replace(/[\s\u0000-\u001f]+/g, " ").trim().slice(0, max);
@@ -2109,27 +2109,28 @@ function accountRequired(request, url, cookies = []) {
 function authPage(title, returnTo, error = "", status = 200, registering = false) {
   const action = registering ? "register" : "login";
   const alternate = registering ? "login" : "register";
-  const alternateLabel = registering ? "Already registered? Sign in" : "Need an account? Register";
+  const alternateLabel = registering ? "Sign in to an account you have" : "Make an account";
   let minecraftRequired = false;
   try {
     minecraftRequired = new URL(returnTo).hostname === MC_HOST;
   } catch {}
   return shell(title, `
     <main class="auth">
-      <p class="kicker">${minecraftRequired ? "ACCOUNT REQUIRED FOR ONE WORLD" : "OPTIONAL ACCOUNT"}</p><h1>${title}</h1>
-      <p class="account-purpose">${minecraftRequired
-        ? "Your account username is your in-world name. ONE WORLD requires a signed-in games.andrenijman.com account; use 3-16 letters, numbers, or underscores for compatibility."
-        : "Accounts sync supported game progress between devices. You can still play without an account."}</p>
+      <h1>${title}</h1>
+      <p>${minecraftRequired
+        ? "ONE WORLD needs an account, because your username is your name in the world. Use 3-16 letters, numbers or underscores."
+        : "An account keeps your progress in step between devices, in the games that support it. You can play without one."}</p>
       ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ""}
       <form method="post" action="/_guard/${action}?return=${encodeURIComponent(returnTo)}">
         <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label>
         <label>Password<input name="password" type="password" autocomplete="${registering ? "new-password" : "current-password"}" required minlength="12" maxlength="128"></label>
         <button type="submit">${title}</button>
       </form>
-      <a class="alternate" href="/_guard/${alternate}?return=${encodeURIComponent(returnTo)}">${alternateLabel}</a>
-      <div class="choice"><span>or</span></div>
-      <a class="skip-button" href="${escapeHtml(returnTo)}">Continue without an account</a>
-      <p class="fine"><a href="/_guard/privacy">Privacy information</a></p>
+      <p><a href="/_guard/${alternate}?return=${encodeURIComponent(returnTo)}">${alternateLabel}</a></p>
+      <p>${minecraftRequired
+        ? `<a href="${HUB_ORIGIN}/">Play something else</a>`
+        : `<a href="${escapeHtml(returnTo)}">Play without an account</a>`}</p>
+      <p><a href="/_guard/privacy">What this site records</a></p>
     </main>`, status);
 }
 
@@ -2213,24 +2214,40 @@ function adminPage(groups, email, url, stats = {}) {
     ["crawlers", "Crawlers", crawlerCount],
   ].map(([value, label, count]) => `<a href="${escapeHtml(adminHref(value, query))}"${view === value ? ` aria-current="page"` : ""}>${label}<span>${count}</span></a>`).join("");
 
-  return shell("Device access", `<main class="admin">
-    <header class="admin-title"><div><p class="kicker">ACCESS CONTROL · <a href="/_guard/admin/live">LIVE NOW</a> · <a href="/_guard/admin/lag">MULTIPLAYER LAG</a> · <a href="/_guard/admin/feedback">FEEDBACK</a></p><h1>Who is playing</h1><p class="summary-line">${accountGroups.length} accounts · ${deviceCount} devices · ${labelledCount} custom-labelled</p></div><p>${escapeHtml(email)}</p></header>
-    <form class="admin-search" method="get" action="/_guard/admin">
+  const people = (heading) => `${heading}
+    <form class="find" method="get" action="/_guard/admin">
       <input type="hidden" name="view" value="${escapeHtml(view)}">
       <label class="sr-only" for="admin-q">Search accounts and devices</label>
-      <input id="admin-q" type="search" name="q" value="${escapeHtml(query)}" maxlength="80" placeholder="Search label, account, model, network or ID">
+      <input id="admin-q" type="search" name="q" value="${escapeHtml(query)}" maxlength="80" placeholder="Name, label, model, network or ID">
       <button type="submit">Search</button>
       ${query ? `<a href="${escapeHtml(adminHref(view))}">Clear</a>` : ""}
     </form>
-    ${livePanel(stats.live, stats.dev)}
-    ${visitPanel(stats.visits)}
-    ${lagPanel(stats.net, stats.netPlayers)}
-    <nav class="admin-tabs" aria-label="Device filters">${tabs}</nav>
-    ${stats.truncated ? `<p class="result-line">Showing the ${loadedCount} most recently seen of ${deviceCount} devices. Search to reach older records.</p>` : ""}
-    <details class="admin-help"><summary>How identification works</summary><p>Account names and admin labels are authoritative; measured hardware and network details are only hints. Visitors are never asked to name a device. A device ban applies to one signed browser profile, not to a household or network.</p></details>
-    ${query ? `<p class="result-line">${visible.length} matching ${visible.length === 1 ? "group" : "groups"} for “${escapeHtml(query)}”</p>` : ""}
-    <div class="people">${sections || `<p class="empty-state">No accounts or devices match this view.</p>`}</div>
-  </main>`);
+    <nav class="tabs" aria-label="Device filters">${tabs}</nav>
+    ${stats.truncated ? `<p class="empty">Showing the ${loadedCount} most recently seen of ${deviceCount} devices. Search to reach older records.</p>` : ""}
+    <details class="help"><summary>How people are told apart</summary><p>Go by account names and the labels you've set. Hardware and network details are only hints. Visitors are never asked to name a device. A device ban covers one signed browser profile, not a household or a network.</p></details>
+    ${query ? `<p class="empty">${visible.length} matching ${visible.length === 1 ? "group" : "groups"} for “${escapeHtml(query)}”</p>` : ""}
+    <div class="people">${sections || `<p class="empty">No accounts or devices match this view.</p>`}</div>`;
+  const totals = `${accountGroups.length} accounts and ${deviceCount} devices so far, ${labelledCount} of them labelled by hand.`;
+  const panels = `${visitPanel(stats.visits)}${lagPanel(stats.net, stats.netPlayers)}`;
+  // A search, a tab or a page of results is what was asked for, so it goes
+  // first; otherwise the page opens on who is playing.
+  const looking = Boolean(query) || view !== "all" || requestedPage > 1;
+  return shell(looking ? "Accounts and devices" : "Players", adminFrame("players", email, looking
+    ? `${people(`<h1 class="find-head">Accounts and devices</h1><p class="lead">${totals}</p>`)}
+    ${livePanel(stats.live, stats.dev, true)}${panels}`
+    : `<h1>${liveHeadline(stats.live)}</h1>
+    <p class="lead">${stats.live ? `${liveRest(stats.live)} ` : ""}${totals}</p>
+    ${livePanel(stats.live, stats.dev)}${panels}
+    <section class="block" aria-label="Accounts and devices">${people("<h2>Accounts and devices</h2>")}</section>`));
+}
+
+// The line across the top of every admin page, and who is signed in at the end.
+function adminFrame(here, email, body) {
+  const links = [["players", "Players", ""], ["live", "Live", "/live"], ["lag", "Lag", "/lag"], ["feedback", "Feedback", "/feedback"]];
+  return `<header class="top"><a href="${HUB_ORIGIN}/">Games</a><nav aria-label="Admin">${links.map(([id, label, path]) =>
+    `<a href="/_guard/admin${path}"${id === here ? ` aria-current="page"` : ""}>${label}</a>`).join("")}</nav></header>
+  <main class="admin">${body}</main>
+  <footer class="foot">Signed in as ${escapeHtml(email)}</footer>`;
 }
 
 // A game page's report that its tab is open (see CLIENT_JS's startLive). It
@@ -2280,67 +2297,81 @@ function liveFor(seconds) {
   return `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`;
 }
 
-function liveCounts(devices) {
-  const count = (status) => devices.filter((d) => d.status === status).length;
-  return `${count("playing")} playing · ${count("idle")} idle · ${count("background")} in background`;
+function liveCount(devices, status) {
+  return devices.filter((d) => d.status === status).length;
+}
+
+function liveHeadline(devices) {
+  if (!devices) return "Players";
+  const n = liveCount(devices, "playing");
+  return n ? `${n} ${n === 1 ? "person is" : "people are"} playing right now` : "Nobody's playing right now";
+}
+
+function liveRest(devices) {
+  const idle = liveCount(devices, "idle");
+  const hidden = liveCount(devices, "background");
+  const parts = [idle && `${idle} more ${idle === 1 ? "has" : "have"} a game open but ${idle === 1 ? "isn't" : "aren't"} touching it`,
+    hidden && `${hidden} ${hidden === 1 ? "has" : "have"} one in a background tab`].filter(Boolean);
+  return parts.length ? `${parts.join(", and ")}.` : "";
 }
 
 // One row per device: who, which game(s), what they're doing and for how
 // long, and where from.
 function liveTable(devices) {
-  const status = { playing: "Playing", idle: "Open, idle", background: "In background" };
+  const status = { playing: "Playing", idle: "Idle", background: "In the background" };
   const rows = devices.map((d) => {
     const info = d.info || {};
     // The name they play under, as the game reports it, comes first.
     const players = [...new Set(d.tabs.map((tab) => tab.player).filter(Boolean))];
     const device = info.username || info.label || "Unknown device";
     const name = players.join(", ") || device;
-    const kind = [info.model, info.os, info.browser].filter(Boolean).join(" · ");
+    const kind = [info.model, info.os, info.browser].filter(Boolean).join(", ");
     const games = d.tabs.map((tab) => {
       const note = tab.status === "playing" ? `for ${liveFor(tab.forS)}`
         : tab.status === "idle" ? `no input for ${liveFor(tab.idleS)}` : `hidden, open ${liveFor(tab.forS)}`;
       const room = tab.room
-        ? ` <span class="live-room">room ${escapeHtml(tab.room)} · <a href="https://${tab.host}/?join=${encodeURIComponent(tab.room)}" target="_blank" rel="noopener">join as dev</a></span>`
+        ? `<small>Room ${escapeHtml(tab.room)}. <a href="https://${tab.host}/?join=${encodeURIComponent(tab.room)}" target="_blank" rel="noopener">Join as dev</a></small>`
         : "";
-      return `<li><b class="live-${tab.status}">${status[tab.status]}</b> ${escapeHtml(GAME_TITLES[tab.host] || tab.host.replace(/\.andrenijman\.com$/, ""))}${tab.path !== "/" ? ` <small class="lag-ok">${escapeHtml(tab.path)}</small>` : ""}${tab.player && players.length > 1 ? ` <small>as ${escapeHtml(tab.player)}</small>` : ""}${room} <small class="lag-ok">${note}</small></li>`;
+      return `<li><span class="${tab.status}">${escapeHtml(GAME_TITLES[tab.host] || tab.host.replace(/\.andrenijman\.com$/, ""))}</span>${tab.path !== "/" ? ` <span class="muted">${escapeHtml(tab.path)}</span>` : ""}${tab.player && players.length > 1 ? ` as ${escapeHtml(tab.player)}` : ""}<small>${status[tab.status]}, ${note}</small>${room}</li>`;
     }).join("");
     const t = d.tabs[0];
     const where = [t.city, t.country].filter(Boolean).join(", ");
-    return `<tr class="live-row-${d.status}">
-      <td><a href="/_guard/admin?q=${encodeURIComponent(d.device)}">${escapeHtml(name)}</a>${players.length ? `<small>${escapeHtml(device)}${info.username && info.label ? ` · ${escapeHtml(info.label)}` : ""}</small>` : info.username && info.label ? `<small>${escapeHtml(info.label)}</small>` : ""}<small>${escapeHtml(kind)}</small></td>
-      <td><ul class="lag-seats">${games}</ul></td>
-      <td>${escapeHtml(where || "—")}${t.colo ? `<small>via ${escapeHtml(t.colo)}</small>` : ""}</td>
+    return `<tr>
+      <td><a href="/_guard/admin?q=${encodeURIComponent(d.device)}">${escapeHtml(name)}</a>${players.length ? `<small>${escapeHtml(device)}${info.username && info.label ? `, ${escapeHtml(info.label)}` : ""}</small>` : info.username && info.label ? `<small>${escapeHtml(info.label)}</small>` : ""}<small>${escapeHtml(kind)}</small></td>
+      <td><ul class="plain">${games}</ul></td>
+      <td>${escapeHtml(where || "Unknown")}${t.colo ? `<small>via ${escapeHtml(t.colo)}</small>` : ""}</td>
     </tr>`;
   }).join("");
-  return `<table class="lag-table"><thead><tr><th>Player</th><th>Game</th><th>Where</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="wide"><thead><tr><th>Player</th><th>Game</th><th>Where</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 // This browser's dev name, which every game shows when it joins a room, and
 // a form to change it.
 function devLine(dev, back) {
   if (!dev) return "";
-  return `<form class="dev-line" method="post" action="/_guard/admin/dev"><input type="hidden" name="return" value="${escapeHtml(back)}">
-    <span>This browser joins any game's room as <b>DEV ${escapeHtml(dev.name)}</b>, even locked, full or mid-match. Use “join as dev” next to a room, or open a game with <code>?join=CODE</code>.</span>
-    <label>Name <input name="dev_name" value="${escapeHtml(dev.name)}" maxlength="16" pattern="[A-Za-z0-9 ]{1,16}" required></label><button type="submit">Save</button>
+  return `<form class="dev" method="post" action="/_guard/admin/dev"><input type="hidden" name="return" value="${escapeHtml(back)}">
+    <p>In games you show up as <b>DEV ${escapeHtml(dev.name)}</b> in this browser, and you can join any room, even if it's locked, full or mid-match. Use the link beside a room, or open a game with <code>?join=CODE</code>.</p>
+    <div><label>Dev name<input name="dev_name" value="${escapeHtml(dev.name)}" maxlength="16" pattern="[A-Za-z0-9 ]{1,16}" required></label><button type="submit">Save</button></div>
   </form>`;
 }
 
-function livePanel(devices, dev) {
+function livePanel(devices, dev, headed = false) {
   if (!devices) return "";
-  return `<section class="visits lag-panel" aria-label="Live now">
-    <div class="visit-hosts"><span class="visit-label">Live now · ${liveCounts(devices)} · <a href="/_guard/admin/live">live view, refreshes itself</a></span></div>
+  return `<section${headed ? ` class="block"` : ""} aria-label="Live now">
+    ${headed ? `<h2>${liveHeadline(devices)}</h2>` : ""}
+    ${devices.length ? liveTable(devices.slice(0, 12)) : ""}
+    ${devices.length > 12 ? `<p class="after"><a href="/_guard/admin/live">All ${devices.length}</a></p>` : ""}
     ${devLine(dev, "/_guard/admin")}
-    ${devices.length ? liveTable(devices.slice(0, 12)) : `<p class="empty-state">Nobody has a game open right now.</p>`}
   </section>`;
 }
 
 async function liveAdminPage(env, email, dev) {
   const devices = await liveNow(env);
-  return shell("Live now", `<main class="admin">
-    <header class="admin-title"><div><p class="kicker"><a href="/_guard/admin">ACCESS CONTROL</a> / LIVE NOW</p><h1>Live now</h1><p class="summary-line">${liveCounts(devices)}. Playing means the game's tab is visible and had a key, click, touch or gamepad input in the last minute. Refreshes every 5 s.</p></div><p>${escapeHtml(email)}</p></header>
-    ${devLine(dev, "/_guard/admin/live")}
-    ${devices.length ? liveTable(devices) : `<p class="empty-state">Nobody has a game open right now.</p>`}
-  </main>`, 200, `<meta http-equiv="refresh" content="5">`);
+  return shell("Live", adminFrame("live", email, `
+    <h1>${liveHeadline(devices)}</h1>
+    <p class="lead">${liveRest(devices)} Playing means the tab is in view and had a key, click, touch or gamepad input in the last minute. This page refreshes every 5 seconds.</p>
+    ${devices.length ? liveTable(devices) : ""}
+    ${devLine(dev, "/_guard/admin/live")}`), 200, `<meta http-equiv="refresh" content="5">`);
 }
 
 // Online matches per game over the last week and how many looked laggy, from
@@ -2350,17 +2381,21 @@ function lagPanel(net, players) {
   if (!net) return "";
   const counted = new Map(net.map((row) => [row.game, row]));
   const games = [...net, ...[...NET_GAMES].filter((game) => !counted.has(game)).map((game) => ({ game, games: 0, laggy: 0 }))];
-  const rows = `<ul>${games.map((row) => `<li><a href="/_guard/admin/lag?game=${encodeURIComponent(row.game)}">${escapeHtml(row.game)}</a><span>${row.games
-    ? `${row.games} ${row.games === 1 ? "match" : "matches"} · <b class="${row.laggy ? "lag-bad" : "lag-ok"}">${row.laggy} laggy</b>`
-    : `<span class="lag-ok">no matches</span>`}</span></li>`).join("")}</ul>`;
+  const rows = games.map((row) => `<tr><td><a href="/_guard/admin/lag?game=${encodeURIComponent(row.game)}">${escapeHtml(row.game)}</a></td>
+      <td class="num">${row.games || `<span class="muted">0</span>`}</td><td class="num">${row.laggy ? `<span class="bad">${row.laggy}</span>` : `<span class="muted">0</span>`}</td></tr>`).join("");
   const laggers = (players || []).filter((p) => p.laggy).slice(0, 8);
   const who = laggers.length
-    ? `<div class="visit-hosts"><span class="visit-label">Players who lagged, last 7 days · <a href="/_guard/admin/lag#players">all players</a></span><ul>${laggers.map((p) =>
-        `<li><a href="${escapeHtml(lagHref(p.game, false, p.name))}">${escapeHtml(p.name)} <small class="lag-ok">${escapeHtml([p.game, p.country].filter(Boolean).join(" · "))}</small></a><span><b class="lag-bad">${p.laggy}/${p.games} laggy</b> · ping p95 ${Math.round(p.rttP95)} ms${p.fpsMed ? ` · ${p.fpsMed} fps` : ""}</span></li>`).join("")}</ul></div>`
-    : "";
-  return `<section class="visits lag-panel" aria-label="Multiplayer lag">
-    <div class="visit-hosts"><span class="visit-label">Multiplayer lag, last 7 days · <a href="/_guard/admin/lag">full log</a> · <a href="/_guard/admin/lag?laggy=1">laggy only</a></span>${rows}</div>
-    ${who}
+    ? `<table class="wide"><thead><tr><th>Player</th><th>Laggy matches</th><th>Ping (p95)</th><th>Frame rate</th></tr></thead><tbody>${laggers.map((p) =>
+        `<tr><td><a href="${escapeHtml(lagHref(p.game, false, p.name))}">${escapeHtml(p.name)}</a><small>${escapeHtml([p.game, p.country].filter(Boolean).join(", "))}</small></td><td data-l="Laggy"><span class="bad">${p.laggy} of ${p.games}</span></td><td data-l="Ping"><span>${Math.round(p.rttP95)} ms</span></td><td data-l="Frames"><span>${p.fpsMed ? `${p.fpsMed} fps` : "Unknown"}</span></td></tr>`).join("")}</tbody></table>
+      <p class="after"><a href="/_guard/admin/lag#players">Every player</a></p>`
+    : `<p class="empty">Nobody lagged.</p>`;
+  return `<section class="block" aria-label="Multiplayer lag">
+    <h2>Lag in the last 7 days</h2>
+    <div class="two">
+      <div><table class="counts"><thead><tr><th>Game</th><th class="num">Matches</th><th class="num">Laggy</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="after"><a href="/_guard/admin/lag">Every match</a> or <a href="/_guard/admin/lag?laggy=1">the laggy ones</a></p></div>
+      <div>${who}</div>
+    </div>
   </section>`;
 }
 
@@ -2368,7 +2403,7 @@ function lagPanel(net, players) {
 // through, when the relay reported them.
 function lagWhere(seat) {
   const where = [seat.country, seat.edge && `via ${seat.edge}`].filter(Boolean).join(" ");
-  return where ? ` <small class="lag-ok">(${escapeHtml(where)})</small>` : "";
+  return where ? ` <span class="muted">(${escapeHtml(where)})</span>` : "";
 }
 
 function lagHref(game, laggy, player = "") {
@@ -2396,56 +2431,53 @@ async function lagAdminPage(env, url, email) {
   const tabs = [["", "All games"], ...summary.map((row) => [row.game, row.game]), ...[...NET_GAMES].filter((g) => !summary.some((row) => row.game === g)).map((g) => [g, g])]
     .map(([value, label]) => `<a href="${escapeHtml(href(value, laggy))}"${game === value ? ` aria-current="page"` : ""}>${escapeHtml(label)}<span>${value ? summary.find((row) => row.game === value)?.games ?? 0 : summary.reduce((n, row) => n + row.games, 0)}</span></a>`).join("");
   const players = netPlayers(game ? month.filter((log) => log.game === game) : month);
-  const playerRows = players.map((p) => `<tr class="${p.laggy ? "lag-row-bad" : ""}">
+  const playerRows = players.map((p) => `<tr>
       <td><a href="${escapeHtml(href(p.game, false, p.name))}">${escapeHtml(p.name)}</a><small>${escapeHtml(p.game)}${lagWhere(p)}</small></td>
-      <td>${p.games}</td>
-      <td>${p.laggy ? `<b class="lag-bad">${p.laggy}</b>` : "0"}</td>
-      <td>${Math.round(p.rttP95)} ms<small>worst ${Math.round(p.rttWorst)} ms</small></td>
-      <td>${p.fpsMed || "&mdash;"}</td>
-      <td>${escapeHtml(formatAdminTime(p.last.replace("T", " ").replace(/\.\d+Z$/, "")))}</td>
+      <td data-l="Matches"><span>${p.games}</span></td>
+      <td data-l="Laggy"><span${p.laggy ? ` class="bad"` : ""}>${p.laggy}</span></td>
+      <td data-l="Ping"><span>${Math.round(p.rttP95)} ms</span><small>worst ${Math.round(p.rttWorst)} ms</small></td>
+      <td data-l="Frames"><span>${p.fpsMed ? `${p.fpsMed} fps` : "Unknown"}</span></td>
+      <td data-l="Last played"><span>${escapeHtml(formatAdminTime(p.last.replace("T", " ").replace(/\.\d+Z$/, "")))}</span></td>
     </tr>`).join("");
   const ms = (v) => `${Math.round(Number(v) || 0)}`;
   const rows = logs.map((log) => {
-    const seats = log.seats.map((seat) => `<li><b>${escapeHtml(seat.name)}</b>${lagWhere(seat)} ping ${ms(seat.rttMed)}/${ms(seat.rttP95)}/${ms(seat.rttMax)} ms${seat.gapP95 ? ` · gaps p95 ${ms(seat.gapP95)} ms` : ""}${seat.fpsMed ? ` · ${seat.fpsMed} fps (worst frame ${ms(seat.frameMax)} ms)` : ""}${seat.reconnects ? ` · ${seat.reconnects} reconnect${seat.reconnects === 1 ? "" : "s"}` : ""}</li>`).join("");
-    const moved = log.moved ? ` (moved ${escapeHtml(log.moved.from)} → ${escapeHtml(log.moved.to)})` : "";
-    const server = log.server ? ` · server ${escapeHtml(log.colo || "?")}${moved} sim ${Math.round(log.server.simSpeed * 100)}%, worst tick ${ms(log.server.tickGapMax)} ms` : (log.colo ? ` · server ${escapeHtml(log.colo)}${moved}` : "");
-    return `<tr class="${log.lag.length ? "lag-row-bad" : ""}">
-      <td>${escapeHtml(formatAdminTime(log.at.replace("T", " ").replace(/\.\d+Z$/, "")))}<small>${escapeHtml(log.game)}${log.code ? ` · ${escapeHtml(log.code)}` : ""}</small></td>
-      <td>${escapeHtml([log.mode, log.outcome].filter(Boolean).join(" · ")) || "&mdash;"}<small>${Math.round(log.runTime)} s${server}</small></td>
-      <td><ul class="lag-seats">${seats}</ul>${log.lag.length ? `<p class="lag-bad">${log.lag.map(escapeHtml).join("<br>")}</p>` : ""}</td>
+    const seats = log.seats.map((seat) => `<li><strong>${escapeHtml(seat.name)}</strong>${lagWhere(seat)}<small>Ping ${ms(seat.rttMed)} / ${ms(seat.rttP95)} / ${ms(seat.rttMax)} ms${seat.gapP95 ? `, gaps ${ms(seat.gapP95)} ms` : ""}${seat.fpsMed ? `, ${seat.fpsMed} fps, worst frame ${ms(seat.frameMax)} ms` : ""}${seat.reconnects ? `, ${seat.reconnects} reconnect${seat.reconnects === 1 ? "" : "s"}` : ""}</small></li>`).join("");
+    const moved = log.moved ? ` (moved from ${escapeHtml(log.moved.from)} to ${escapeHtml(log.moved.to)})` : "";
+    const server = log.server ? `, server ${escapeHtml(log.colo || "?")}${moved} at ${Math.round(log.server.simSpeed * 100)}% speed, worst tick ${ms(log.server.tickGapMax)} ms` : (log.colo ? `, server ${escapeHtml(log.colo)}${moved}` : "");
+    return `<tr>
+      <td>${escapeHtml(formatAdminTime(log.at.replace("T", " ").replace(/\.\d+Z$/, "")))}<small>${escapeHtml(log.game)}${log.code ? `, ${escapeHtml(log.code)}` : ""}</small></td>
+      <td>${escapeHtml([log.mode, log.outcome].filter(Boolean).join(", ")) || "Not reported"}<small>${Math.round(log.runTime)} s${server}</small></td>
+      <td><ul class="plain">${seats}</ul></td>
+      <td>${log.lag.length ? `<span class="bad">${log.lag.map(escapeHtml).join("<br>")}</span>` : `<span class="muted">Fine</span>`}</td>
     </tr>`;
   }).join("");
-  return shell("Multiplayer lag", `<main class="admin">
-    <header class="admin-title"><div><p class="kicker"><a href="/_guard/admin">ACCESS CONTROL</a> / LAG</p><h1>Multiplayer lag</h1><p class="summary-line">Ping is median / 95th percentile / worst, in ms, measured by each player's game against its relay. Laggy means ping p95 over 200 ms, input gaps p95 over 150 ms, under 40 fps, a reconnect, or the server falling behind.</p></div><p>${escapeHtml(email)}</p></header>
-    <nav class="admin-tabs" aria-label="Games">${tabs}</nav>
-    ${player ? "" : `<h2 id="players" class="lag-heading">Players, last 30 days</h2>
-    ${playerRows ? `<table class="lag-table"><thead><tr><th>Player</th><th>Matches</th><th>Laggy</th><th>Typical ping p95</th><th>Typical fps</th><th>Last played</th></tr></thead><tbody>${playerRows}</tbody></table>` : `<p class="empty-state">No players logged${game ? ` for ${escapeHtml(game)}` : ""}.</p>`}`}
-    <h2 class="lag-heading">${player ? `Matches with ${escapeHtml(player)} · <a href="${escapeHtml(href(game, laggy, ""))}">everyone</a>` : "Matches"}</h2>
-    <p class="result-line"><a href="${escapeHtml(href(game, !laggy))}">${laggy ? "Show every match" : "Show laggy matches only"}</a> · last 30 days counted in tabs</p>
-    ${rows ? `<table class="lag-table"><thead><tr><th>When</th><th>Match</th><th>Players</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="empty-state">No matches logged${game ? ` for ${escapeHtml(game)}` : ""}${player ? ` with ${escapeHtml(player)}` : ""}${laggy ? " that looked laggy" : ""}.</p>`}
-  </main>`);
+  // one person can be in the list once for each game
+  const laggyPlayers = new Set(players.filter((p) => p.laggy).map((p) => p.name)).size;
+  return shell("Lag", adminFrame("lag", email, `
+    <h1>${player ? `Matches with ${escapeHtml(player)}` : laggyPlayers ? `${laggyPlayers} ${laggyPlayers === 1 ? "player" : "players"} lagged in the last 30 days` : "Nobody lagged in the last 30 days"}</h1>
+    <p class="lead">A match counts as laggy if someone's ping p95 is over 200 ms, their input gaps p95 are over 150 ms, they drop under 40 fps or reconnect, or if the server falls behind. Ping is the median, 95th percentile and worst, measured by each player's game against its relay.</p>
+    <nav class="tabs" aria-label="Games">${tabs}</nav>
+    ${player ? "" : `<section class="block" id="players"><h2>Players</h2>
+    ${playerRows ? `<table class="wide"><thead><tr><th>Player</th><th>Matches</th><th>Laggy</th><th>Ping (p95)</th><th>Frame rate</th><th>Last played</th></tr></thead><tbody>${playerRows}</tbody></table>` : `<p class="empty">No players logged${game ? ` for ${escapeHtml(game)}` : ""}.</p>`}</section>`}
+    <section class="block"><h2>${player ? "The matches" : laggy ? "Laggy matches" : "Every match"}</h2>
+    <p><a href="${escapeHtml(href(game, !laggy))}">${laggy ? "Show every match" : "Show only the laggy ones"}</a>${player ? ` or <a href="${escapeHtml(href(game, laggy, ""))}">everyone's matches</a>` : ""}</p>
+    ${rows ? `<table class="wide"><thead><tr><th>When</th><th>Match</th><th>Players</th><th>Lag</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="empty">No matches logged${game ? ` for ${escapeHtml(game)}` : ""}${player ? ` with ${escapeHtml(player)}` : ""}${laggy ? " that looked laggy" : ""}.</p>`}</section>`));
 }
 
 function visitPanel(visits) {
   if (!visits) return "";
-  const cards = [
-    ["Today so far", visits.views.today, visits.uniques.today],
-    ["Last 7 days", visits.views.week, visits.uniques.week],
-    ["Last 30 days", visits.views.month, visits.uniques.month],
-  ].map(([label, views, uniques]) => `<div class="visit-card">
-      <span class="visit-label">${label}</span>
-      <strong class="visit-views">${views.toLocaleString("en-AU")}</strong>
-      <span class="visit-sub">page views</span>
-      <span class="visit-uniques">${uniques.toLocaleString("en-AU")} unique ${uniques === 1 ? "visitor" : "visitors"}</span>
-    </div>`).join("");
-  const busiest = visits.hosts.length
-    ? `<div class="visit-hosts"><span class="visit-label">By site, last 30 days</span><ul>${visits.hosts.map((row) =>
-        `<li><span>${escapeHtml(row.host.replace(".andrenijman.com", ""))}</span><span>${row.views.toLocaleString("en-AU")}</span></li>`).join("")}</ul></div>`
-    : "";
-  return `<section class="visits" aria-label="Site visits">
-    <div class="visit-cards">${cards}</div>
-    ${busiest}
-    <p class="visit-note">Real visits only: pages served to non-crawler browsers, counted in Perth days, with the game frame counted once rather than twice. Live recording began ${VISITS_MEASURED_FROM}. Earlier days are reconstructed from each device's first and last seen times, which is why their views and unique visitors match: only two events per device survived, so those days are a floor and the true figures were higher.</p>
+  const n = (value) => value.toLocaleString("en-AU");
+  const row = (label, counts) => `<tr><td>${label}</td>${["today", "week", "month"].map((key) => `<td class="num big">${n(counts[key])}</td>`).join("")}</tr>`;
+  const most = Math.max(1, ...visits.hosts.map((host) => host.views));
+  const bars = visits.hosts.map((host) =>
+    `<li><span>${escapeHtml(host.host.replace(".andrenijman.com", ""))}</span><i style="width:${(host.views / most * 100).toFixed(1)}%"></i><span>${n(host.views)}</span></li>`).join("");
+  return `<section class="block" aria-label="Site visits">
+    <h2>Visits</h2>
+    <div class="two">
+      <div><table class="counts"><thead><tr><th></th><th class="num">Today</th><th class="num">7 days</th><th class="num">30 days</th></tr></thead><tbody>${row("Page views", visits.views)}${row("Visitors", visits.uniques)}</tbody></table>
+      <details class="help"><summary>How visits are counted</summary><p>Pages served to browsers that aren't crawlers, counted in Perth days. A game and its frame count once. Live recording began ${VISITS_MEASURED_FROM}. Earlier days are worked out from each device's first and last visit, so those days are a floor, and their views and visitors match.</p></details></div>
+      ${bars ? `<div><p class="muted">Page views by site, last 30 days</p><ul class="bars">${bars}</ul></div>` : ""}
+    </div>
   </section>`;
 }
 
@@ -2453,15 +2485,14 @@ function personSection(group, options) {
   const isAccount = Boolean(group.accountId);
   const title = isAccount ? group.username || `Account ${group.accountId}` : "Unclaimed devices";
   const labels = options.customLabels;
-  const labelled = labels.length ? labels.slice(0, 2).join(", ") : "Automatic labels only";
+  const labelled = labels.length ? labels.slice(0, 2).join(", ") : "";
   const owner = isAccount && isProtectedAccount(group.username);
-  const accountControl = isAccount ? `<details class="manage account-manage"><summary>Account controls</summary>
-    <div class="account-controls">
-      ${owner ? `<p class="password-note">Protected account: it can't be renamed or banned, and nor can its devices.</p>` : `<form method="post"><input type="hidden" name="account_id" value="${escapeHtml(group.accountId)}"><label>Account name<input name="account_name" value="${escapeHtml(group.username || "")}" autocomplete="off" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}"></label><button name="action" value="rename-account">Save account name</button></form>`}
-      <form method="post"><input type="hidden" name="account_id" value="${escapeHtml(group.accountId)}"><label>New password<input type="password" name="new_password" autocomplete="new-password" required minlength="12" maxlength="128"></label><label>Confirm password<input type="password" name="confirm_password" autocomplete="new-password" required minlength="12" maxlength="128"></label><button name="action" value="reset-account-password">Reset password</button></form>
-      ${owner && !group.accountBanned ? "" : `<form method="post"><input type="hidden" name="account_id" value="${escapeHtml(group.accountId)}"><label>Ban reason<input name="reason" maxlength="200" placeholder="Optional reason"></label><button class="danger" name="action" value="${group.accountBanned ? "unban-account" : "ban-account"}">${group.accountBanned ? "Unban account" : "Ban account"}</button></form>`}
+  const accountControl = isAccount ? `<details class="manage"><summary>Account settings</summary>
+    <div class="account">
+      ${owner ? `<p>This account is protected. It can't be renamed or banned, and nor can its devices.</p>` : `<form method="post"><input type="hidden" name="account_id" value="${escapeHtml(group.accountId)}"><label>Account name<input name="account_name" value="${escapeHtml(group.username || "")}" autocomplete="off" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}"></label><button name="action" value="rename-account">Save name</button></form>`}
+      <form method="post"><input type="hidden" name="account_id" value="${escapeHtml(group.accountId)}"><label>New password<input type="password" name="new_password" autocomplete="new-password" required minlength="12" maxlength="128"></label><label>New password again<input type="password" name="confirm_password" autocomplete="new-password" required minlength="12" maxlength="128"></label><button name="action" value="reset-account-password">Reset password</button><small>This signs the account out everywhere. The old password can't be looked up.</small></form>
+      ${owner && !group.accountBanned ? "" : `<form method="post"><input type="hidden" name="account_id" value="${escapeHtml(group.accountId)}"><label>Reason for the ban<input name="reason" maxlength="200" placeholder="Optional"></label><button class="danger" name="action" value="${group.accountBanned ? "unban-account" : "ban-account"}">${group.accountBanned ? "Unban account" : "Ban account"}</button></form>`}
     </div>
-    <p class="password-note">Existing passwords are never available. A reset stores a new salted hash and signs the account out everywhere.</p>
   </details>` : "";
   const from = options.total ? (options.page - 1) * options.pageSize + 1 : 0;
   const to = Math.min(options.page * options.pageSize, options.total);
@@ -2470,16 +2501,14 @@ function personSection(group, options) {
     <span>${from}–${to} of ${options.total}</span>
     ${options.page < options.pages ? `<a href="${escapeHtml(adminHref(options.view, options.query, options.page + 1))}">Next</a>` : `<span>Next</span>`}
   </nav>` : "";
-  return `<details class="person${group.blocked ? " blocked-person" : ""}"${options.open ? " open" : ""}>
-    <summary class="person-summary">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span class="person-name">${escapeHtml(title)}${group.blocked ? `<span class="blocked-label">blocked</span>` : ""}<small>${escapeHtml(labelled)}</small></span>
-      <span class="person-count">${options.total} device${options.total === 1 ? "" : "s"}</span>
-      <span class="person-seen">${escapeHtml(formatAdminTime(group.lastSeen))}</span>
-      <span class="disclosure" aria-hidden="true"></span>
+  return `<details class="person"${options.open ? " open" : ""}>
+    <summary>
+      <span><b>${escapeHtml(title)}</b>${group.blocked ? `<span class="bad">${group.accountBanned ? "Banned" : "Has a banned device"}</span> ` : ""}${escapeHtml(labelled)}</span>
+      <span>${options.total} device${options.total === 1 ? "" : "s"}</span>
+      <span>${escapeHtml(formatAdminTime(group.lastSeen))}</span>
     </summary>
-    <div class="person-body">${accountControl}
-      <div class="table"><table><thead><tr><th>Device</th><th>Identity</th><th>Network</th><th>Activity</th><th></th></tr></thead><tbody>${group.devices.map(deviceRow).join("")}</tbody></table></div>
+    <div class="body">${accountControl}
+      <table class="wide devices"><thead><tr><th>Device</th><th>Hardware and browser</th><th>Network</th><th>Last played</th><th></th></tr></thead><tbody>${group.devices.map(deviceRow).join("")}</tbody></table>
       ${pager}
     </div>
   </details>`;
@@ -2516,25 +2545,21 @@ function formatAdminTime(value) {
 }
 
 function deviceRow(device) {
-  const badge = device.label_source === "self"
-    ? `<span class="badge">legacy label</span>`
-    : device.label_source === "admin"
-      ? `<span class="badge">admin label</span>`
-      : `<span class="badge auto">auto</span>`;
+  const source = device.label_source === "self" ? "Label from before" : device.label_source === "admin" ? "Your label" : "Automatic label";
   // Derived from the same classifier the visit counter uses, so the console and
   // the counters never disagree about what a crawler is. Storing it would go
   // stale the moment CRAWLERS changes.
   const agentKind = classifyAgent(device.user_agent);
   const crawler = agentKind.bot
-    ? `<span class="badge crawler" title="${escapeHtml(agentKind.kind)}">${escapeHtml(agentKind.name)}</span>${
-      agentUnverified(device) ? `<span class="badge spoof" title="Says ${escapeHtml(agentKind.name)} but arrived from ${escapeHtml(device.asn_org)}, not that operator's network">unverified</span>` : ""}`
+    ? `<small title="${escapeHtml(agentKind.kind)}">Crawler: ${escapeHtml(agentKind.name)}</small>${
+      agentUnverified(device) ? `<small class="bad" title="Says ${escapeHtml(agentKind.name)} but arrived from ${escapeHtml(device.asn_org)}, not that operator's network">Unverified</small>` : ""}`
     : "";
   const hardware = [
     device.model || "",
     device.gpu || "",
     device.screen || "",
     [device.cpu_cores ? `${device.cpu_cores} cores` : "", device.device_memory ? `${device.device_memory} GB` : "",
-      device.touch_points ? `${device.touch_points}-touch` : ""].filter(Boolean).join(" · "),
+      device.touch_points ? `${device.touch_points}-touch` : ""].filter(Boolean).join(", "),
   ].filter(Boolean);
   const client = [
     [device.os, device.os_version].filter(Boolean).join(" "),
@@ -2552,12 +2577,12 @@ function deviceRow(device) {
   const agent = device.user_agent
     ? `<small class="ua" title="${escapeHtml(device.user_agent)}">${escapeHtml(device.user_agent)}</small>`
     : "";
-  return `<tr class="${device.banned_at ? "blocked-row" : ""}">
-    <td><strong>${escapeHtml(device.label || "Unlabelled")}</strong> ${badge}${crawler}<small title="${escapeHtml(device.id)}">#${escapeHtml(String(device.id || "").slice(0, 8))}</small>${device.ban_reason ? `<small class="ban-reason">${escapeHtml(device.ban_reason)}</small>` : ""}</td>
+  return `<tr>
+    <td><strong>${escapeHtml(device.label || "No label")}</strong>${device.banned_at ? `<small class="bad">Banned${device.ban_reason ? `: ${escapeHtml(device.ban_reason)}` : ""}</small>` : ""}<small title="${escapeHtml(device.id)}">${source}, #${escapeHtml(String(device.id || "").slice(0, 8))}</small>${crawler}</td>
     <td>${cell(identity, "Not reported yet")}${agent}</td>
     <td>${cell(network, "Unknown")}</td>
-    <td>${escapeHtml(String(device.last_game || "").replace(".andrenijman.com", "")) || "&mdash;"}<small>${escapeHtml(formatAdminTime(device.last_seen_at))}</small><small>Since ${escapeHtml(formatAdminTime(device.first_seen_at))}</small>${referrerLine(device)}</td>
-    <td><details class="manage device-manage"><summary>Manage</summary><form method="post"><input type="hidden" name="id" value="${escapeHtml(device.id)}"><label>Admin label<input name="device_label" value="${escapeHtml(device.label || "")}" required minlength="2" maxlength="80"></label><button name="action" value="label-device">Save label</button></form>${isProtectedAccount(device.username) && !device.banned_at ? "" : `<form method="post"><input type="hidden" name="id" value="${escapeHtml(device.id)}"><label>Ban reason<input name="reason" maxlength="200" placeholder="Optional reason"></label><button class="danger" name="action" value="${device.banned_at ? "unban-device" : "ban-device"}">${device.banned_at ? "Unban" : "Ban"}</button></form>`}</details></td>
+    <td>${escapeHtml(String(device.last_game || "").replace(".andrenijman.com", "")) || "Nothing yet"}<small>${escapeHtml(formatAdminTime(device.last_seen_at))}</small><small>First seen ${escapeHtml(formatAdminTime(device.first_seen_at))}</small>${referrerLine(device)}</td>
+    <td><details class="manage"><summary>Label or ban</summary><form method="post"><input type="hidden" name="id" value="${escapeHtml(device.id)}"><label>Label<input name="device_label" value="${escapeHtml(device.label || "")}" required minlength="2" maxlength="80"></label><button name="action" value="label-device">Save label</button></form>${isProtectedAccount(device.username) && !device.banned_at ? "" : `<form method="post"><input type="hidden" name="id" value="${escapeHtml(device.id)}"><label>Reason<input name="reason" maxlength="200" placeholder="Optional"></label><button class="danger" name="action" value="${device.banned_at ? "unban-device" : "ban-device"}">${device.banned_at ? "Unban" : "Ban"}</button></form>`}</details></td>
   </tr>`;
 }
 
@@ -2584,7 +2609,7 @@ function referrerHost(value) {
 }
 
 function privacyPage() {
-  return shell("Privacy", `<main class="auth privacy"><p class="kicker">PRIVACY</p><h1>Site data</h1>
+  return shell("Privacy", `<main class="auth privacy"><h1>What this site records</h1>
     <p>You can use the site without naming your device or creating an account. The site records an automatically generated internal device label, an optional account, a random signed browser identifier, and the games you visit with first and last visit times. Older records may retain a device label supplied before device naming was removed.</p>
     <p>While a game is open, its page reports every 20 seconds whether its tab is visible and how many seconds since your last key press, click, touch or gamepad input, plus the name you play under and the room you are in for online games, so the site owner can see who is playing right now. These reports are kept in memory for at most three minutes and never stored.</p>
     <p>It also records what your browser reports about itself: browser and operating-system family and version, processor architecture, device model on Android, screen size and pixel ratio, processor core count, rough memory size, touch support, time zone, and languages, plus the graphics adapter name your browser exposes to web pages.</p>
@@ -2594,11 +2619,11 @@ function privacyPage() {
     <h2>Advertising</h2>
     <p>The hub index page at games.andrenijman.com shows advertising supplied by Google AdSense. The games themselves carry no advertising. Google and its partners may set or read cookies on the hub page and use them, together with your IP address, to serve and measure ads. Google may use advertising cookies to serve ads based on your prior visits to this or other websites.</p>
     <p>You can opt out of personalised advertising in <a href="https://adssettings.google.com">Google Ads settings</a>, and review how Google uses data from sites that use its services at <a href="https://policies.google.com/technologies/partner-sites">policies.google.com/technologies/partner-sites</a>. Visitors in the European Economic Area, the United Kingdom and Switzerland are asked for consent before any personalised advertising cookie is set.</p>
-    <a class="alternate" href="/_guard/login">Return to the games</a></main>`);
+    <p><a href="${HUB_ORIGIN}/">Back to the games</a></p></main>`);
 }
 
 function htmlPage(title, message, status = 200) {
-  return shell(title, `<main class="auth"><p class="kicker">GAMES / ACCESS</p><h1>${escapeHtml(title)}</h1><p>${message}</p></main>`, status);
+  return shell(title, `<main class="auth"><h1>${escapeHtml(title)}</h1><p>${message}</p></main>`, status);
 }
 
 function shell(title, content, status = 200, head = "") {
@@ -2868,8 +2893,7 @@ if(!s){location.replace(${JSON.stringify(home)});return}
 document.getElementById("carry").hidden=false;
 document.getElementById("save").onclick=()=>{const a=document.createElement("a");
 a.href=URL.createObjectURL(new Blob([s],{type:"application/json"}));a.download=${JSON.stringify(moved.saveFile)};a.click()}})()`;
-  const response = shell(`${moved.was} is now ${moved.name}`, `<main class="auth"><p class="kicker">GAMES / MOVED</p>
-<h1>${escapeHtml(moved.was)} is now ${escapeHtml(moved.name)}</h1>
+  const response = shell(`${moved.was} is now ${moved.name}`, `<main class="auth"><h1>${escapeHtml(moved.was)} is now ${escapeHtml(moved.name)}</h1>
 <p>It lives at <a href="${escapeHtml(home)}">${escapeHtml(moved.to)}</a>.</p>
 <div id="carry" hidden><p>Your career is saved on this old address, and browsers keep saves per address. Download it, then choose <b>Load an exported save</b> on the new one.</p>
 <p><button id="save" type="button">Download your career</button></p></div>
@@ -2886,7 +2910,7 @@ function gameFramePage(url, game) {
   gameUrl.searchParams.set("_games_frame", "1");
   const safeTitle = escapeHtml(game.name);
   const canonical = `https://${url.hostname}/`;
-  const genreLine = game.genre.join(" · ");
+  const genreLine = game.genre.map((g, i) => (i ? g.toLowerCase() : g)).join(", ");
   // Kept under ~160 characters so search results show it whole.
   const summary = game.description.length > 158
     ? `${game.description.slice(0, 155).replace(/[\s,;:]+\S*$/, "")}…`
@@ -2908,7 +2932,7 @@ function gameFramePage(url, game) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#121315">
+  <meta name="theme-color" content="#000000">
   <title>${escapeHtml(pageTitle)} | Andre Nijman</title>
   <meta name="description" content="${escapeHtml(summary)}">
   ${indexing}
@@ -2928,49 +2952,46 @@ function gameFramePage(url, game) {
   <script type="application/ld+json">${gameStructuredData(url, game).map(jsonLd).join("</script>\n  <script type=\"application/ld+json\">")}</script>
   <style>
     ${FONT_FACES}
-    :root{color-scheme:dark;--paper:#121315;--panel:#1c1d1f;--ink:#e3e2e5;--muted:#a8a8ab;--accent:#b2c8ec;--edge:#444547;font-family:"Hanken Grotesk",system-ui,sans-serif}
+    :root{color-scheme:dark;--ink:#fff;--text:#d2d2d2;--second:#a3a3a3;--line:#333;--peach:#ffb48f;font-family:"Figtree",system-ui,sans-serif}
     *{box-sizing:border-box}
     html{scroll-behavior:smooth}
-    html,body{width:100%;margin:0;background:var(--paper);color:var(--ink);overscroll-behavior-y:contain}
-    .game-shell{height:100dvh;display:grid;grid-template-rows:36px minmax(0,1fr) 30px;padding:8px}
-    .game-chrome{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;padding:0 4px;color:var(--accent);font-size:11px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;white-space:nowrap}
-    .game-chrome a{display:flex;align-items:center;height:100%;color:inherit;text-decoration:none;transition:color 140ms ease-out}
-    .game-chrome a:first-child{justify-self:start;min-width:0;overflow:hidden;text-overflow:ellipsis}
-    .game-chrome a:last-child{justify-self:end;min-width:0;overflow:hidden;text-overflow:ellipsis}
-    .game-chrome a:hover,.game-chrome a:focus-visible{color:var(--ink)}
-    .game-chrome a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-    .game-window{min-width:0;min-height:0;border:2.5px solid var(--edge);background:#080907;box-shadow:5px 5px 0 var(--edge);overflow:hidden}
-    .game-window iframe{display:block;width:100%;height:100%;border:0;background:#080907}
-    .game-title{display:flex;align-items:end;justify-content:center;padding-top:6px;margin:0;color:var(--ink);font:700 16px/1 "Fraunces",Georgia,serif;font-variation-settings:"SOFT" 100,"WONK" 1;letter-spacing:-.01em}
-    .game-about{max-width:760px;margin:0 auto;padding:56px 20px 72px;border-top:2.5px solid var(--edge)}
-    .game-about h2{margin:0 0 6px;font:700 clamp(26px,3.6vw,38px)/1.06 "Fraunces",Georgia,serif;font-variation-settings:"SOFT" 100,"WONK" 1;letter-spacing:-.02em}
-    .game-about .genre{margin:0 0 20px;color:var(--accent);font-size:11.5px;font-weight:600;letter-spacing:.11em;text-transform:uppercase}
-    .game-about p{margin:0 0 20px;color:var(--ink);font-size:16px;line-height:1.65}
-    .game-about .credit{color:var(--muted);font-size:14px}
-    .game-about h3{display:flex;align-items:center;gap:11px;margin:36px 0 12px;color:var(--accent);font-size:12px;font-weight:600;letter-spacing:.15em;text-transform:uppercase}
-    .game-about h3::after{content:"";flex:1;height:2px;background:#2c3037;opacity:.45}
+    html,body{width:100%;margin:0;background:#000;color:var(--text);overscroll-behavior-y:contain;-webkit-font-smoothing:antialiased}
+    a{color:var(--ink);text-decoration-color:var(--peach);text-decoration-thickness:1px;text-underline-offset:3px}
+    a:hover{text-decoration-thickness:2px}
+    a:focus-visible{outline:3px solid var(--peach);outline-offset:-3px}
+    .game-shell{height:100dvh;display:grid;grid-template:40px minmax(0,1fr)/minmax(0,1fr)}
+    .game-chrome{display:flex;align-items:center;gap:22px;padding:0 16px;font-size:15px;white-space:nowrap}
+    .game-chrome a{flex:none;display:flex;align-items:center;height:100%;text-decoration:none}
+    .game-chrome a:hover{text-decoration:underline;text-decoration-color:var(--peach);text-decoration-thickness:2px}
+    .game-title{flex:0 1 auto;min-width:0;margin:0;color:var(--ink);font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+    .game-chrome .game-credit{flex:0 1 auto;display:block;height:auto;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--second)}
+    .game-window{min-width:0;min-height:0;overflow:hidden}
+    .game-window iframe{display:block;width:100%;height:100%;border:0;background:#000}
+    .game-about{max-width:calc(42em + 40px);padding:56px clamp(20px,4vw,64px) 72px;box-sizing:content-box;font-size:17px;line-height:1.55}
+    .game-about h2{margin:0 0 4px;color:var(--ink);font-size:clamp(27px,2.5vw,34px);font-weight:600;line-height:1.2;letter-spacing:-.01em}
+    .game-about h3{margin:36px 0 10px;color:var(--ink);font-size:20px;font-weight:600}
+    .game-about p{margin:0 0 16px}
+    .game-about .genre,.game-about .credit{color:var(--second)}
     .faq{margin:0}
-    .faq dt{margin:16px 0 5px;color:var(--ink);font-size:15px;font-weight:600}
-    .faq dd{margin:0;color:var(--muted);font-size:15px;line-height:1.6}
-    .game-about ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:12px}
-    .game-about li a{display:inline-block;padding:7px 12px;border:2px solid var(--edge);box-shadow:3px 3px 0 var(--edge);background:var(--panel);color:var(--ink);font-size:13.5px;font-weight:600;text-decoration:none;transition:transform 160ms ease,box-shadow 160ms ease}
-    .game-about li a:hover,.game-about li a:focus-visible{transform:translate(3px,3px);box-shadow:0 0 0 var(--edge)}
-    .game-about li a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-    @media(max-width:640px){.game-shell{grid-template-rows:32px minmax(0,1fr) 26px;padding:4px}.game-window{box-shadow:3px 3px 0 var(--edge)}.game-chrome{font-size:9.5px;letter-spacing:.07em;gap:10px;padding:0 2px}.game-title{font-size:14px;padding-top:5px}.game-about{padding:40px 16px 56px}}
-    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.game-about li a{transition:none}}
+    .faq dt{margin:16px 0 2px;color:var(--ink);font-weight:600}
+    .faq dd{margin:0}
+    .game-about ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 22px}
+    .game-about li a{display:inline-block;padding:6px 0}
+    @media(max-width:640px){.game-chrome{gap:16px;padding:0 12px}.game-about{max-width:none;box-sizing:border-box;padding-top:40px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
   </style>
 </head>
 <body>
   <main class="game-shell">
     <header class="game-chrome">
-      <a href="https://andrenijman.com" aria-label="Visit Andre Nijman's portfolio">${escapeHtml(gameCredit(game))}</a>
-      <a href="#about">about ${safeTitle} &darr;</a>
-      <a href="${HUB_ORIGIN}" aria-label="Back to all games">games.andrenijman.com &uarr;</a>
+      <h1 class="game-title">${safeTitle}</h1>
+      <a class="game-credit" href="https://andrenijman.com">${escapeHtml(gameCredit(game).replace(/^./, (c) => c.toUpperCase()))}</a>
+      <a href="#about">About</a>
+      <a href="${HUB_ORIGIN}">All games</a>
     </header>
     <div class="game-window">
       <iframe src="${escapeHtml(gameUrl.toString())}" title="${safeTitle}" allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe>
     </div>
-    <h1 class="game-title">${safeTitle}</h1>
   </main>
   <section class="game-about" id="about">
     <h2>About ${safeTitle}</h2>
@@ -3128,56 +3149,87 @@ const CLIENT_JS = `(function () {
 
 const RETIRED_SERVICE_WORKER = `self.addEventListener('install', function () { self.skipWaiting(); }); self.addEventListener('activate', function (event) { event.waitUntil(Promise.all([caches.keys().then(function (keys) { return Promise.all(keys.map(function (key) { return caches.delete(key); })); }), self.registration.unregister(), self.clients.claim()])); }); self.addEventListener('fetch', function (event) { event.respondWith(fetch(event.request)); });`;
 
-// andrenijman.com's two faces, served by the hub from /fonts/ under names that
+// andrenijman.com's face, served by the hub from /fonts/ under names that
 // never change. Game hosts load them cross-origin (GitHub Pages answers with
 // Access-Control-Allow-Origin: *), which is why both CSPs name font-src.
 const FONT_FACES = [
-  ["Fraunces", "fraunces-latin.woff2"],
-  ["Hanken Grotesk", "hanken-grotesk-latin.woff2"],
-].map(([family, file]) => `@font-face{font-family:"${family}";font-style:normal;font-display:swap;font-weight:100 900;src:url(${HUB_ORIGIN}/fonts/${file}) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}`).join("");
+  ["Figtree", "figtree-latin.woff2"],
+].map(([family, file]) => `@font-face{font-family:"${family}";font-style:normal;font-display:swap;font-weight:300 900;src:url(${HUB_ORIGIN}/fonts/${file}) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}`).join("");
 
 const CSS = `
 ${FONT_FACES}
-:root{--bg:#121315;--surface:#1c1d1f;--text:#e3e2e5;--muted:#a8a8ab;--line:#444547;--accent:#b2c8ec;--danger:#c76155;--info:#8fb4d9;--s1:4px;--s2:8px;--s3:16px;--s4:24px;--s5:32px;--s6:48px;font-family:"Hanken Grotesk",system-ui,sans-serif;color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}a{color:var(--accent)}h1{font:700 clamp(2.2rem,6vw,4.5rem)/.95 "Fraunces",Georgia,serif;font-variation-settings:"SOFT" 100,"WONK" 1;letter-spacing:-.025em;margin:var(--s2) 0 var(--s4)}p{line-height:1.6;color:var(--muted)}th,small{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.kicker,button,label{font-weight:600}.kicker{font-size:.75rem;letter-spacing:.15em;color:var(--accent)}.account-purpose{margin:0 0 var(--s5)}.auth{width:min(100% - 40px,480px);margin:8vh auto}.auth form{display:grid;gap:var(--s3)}label{display:grid;gap:var(--s2);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}input{width:100%;min-height:44px;padding:10px 12px;border:2px solid var(--line);border-radius:0;background:var(--surface);color:var(--text);font:inherit}button{min-height:44px;padding:10px 16px;border:2.5px solid var(--line);border-radius:0;box-shadow:3px 3px 0 var(--line);background:var(--accent);color:var(--bg);font:inherit;font-weight:600;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}button:hover{transform:translate(3px,3px);box-shadow:0 0 0 var(--line)}.alternate{display:inline-block;margin-top:var(--s4)}.choice{display:flex;align-items:center;gap:var(--s3);margin:var(--s4) 0;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.15em;text-transform:uppercase}.choice:before,.choice:after{content:"";height:1px;background:var(--line);flex:1}.skip-button{display:flex;min-height:56px;align-items:center;justify-content:center;padding:10px 16px;border:2.5px solid var(--line);box-shadow:3px 3px 0 var(--line);background:var(--surface);color:var(--text);font-size:1rem;font-weight:600;text-decoration:none;transition:transform .16s ease,box-shadow .16s ease}.skip-button:hover{transform:translate(3px,3px);box-shadow:0 0 0 var(--line)}.fine{font-size:.78rem;margin-top:var(--s4)}.error,.notice{padding:var(--s3);border-left:3px solid var(--danger);background:var(--surface);color:var(--text)}.privacy{max-width:640px}.admin{width:min(100% - 40px,1500px);margin:var(--s6) auto}.admin header{display:flex;justify-content:space-between;align-items:start;gap:var(--s4)}.admin h1{margin-bottom:var(--s3)}.summary-line{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;letter-spacing:.04em}.person{margin-top:var(--s6);border-top:1px solid var(--line);padding-top:var(--s3)}.person>header{align-items:baseline;flex-wrap:wrap;gap:var(--s3)}.person h2{font:700 1.5rem/1.1 "Fraunces",Georgia,serif;margin:0}.person h2.anon{color:var(--muted)}.person .summary{flex:1;margin:0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.72rem;letter-spacing:.03em}.person>header form{display:flex;gap:var(--s2)}.person>header input{width:auto;min-width:150px}.person>header button{min-height:36px;padding:6px 10px;white-space:nowrap}.person .table{margin-top:var(--s3)}.blocked-person h2{color:var(--danger)}.badge{display:inline-block;padding:2px 7px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;vertical-align:middle}.badge.auto{border-color:var(--line);color:var(--muted)}.muted{color:var(--muted)}.table{overflow:auto;border-top:1px solid var(--line);margin-top:var(--s5)}table{width:100%;border-collapse:collapse;min-width:1050px}th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.7rem;letter-spacing:.1em;color:var(--muted)}td{font-size:.88rem}small{display:block;color:var(--muted);font-size:.68rem;margin-top:var(--s1)}td form{display:grid;gap:var(--s2)}.actions{display:flex;gap:var(--s2)}.actions button{min-height:36px;padding:6px 10px}.danger{background:transparent;color:var(--danger);border-color:var(--danger)}tr.blocked-row{background:#281b18}@media(max-width:600px){.admin header{display:block}.auth{margin-top:var(--s5)}.actions{flex-wrap:wrap}}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}.admin{width:min(100% - 32px,1440px);margin:32px auto}.admin-title{align-items:start}.admin-title h1{font-size:clamp(2rem,4vw,3.5rem);margin:4px 0 8px}.admin-title>p{margin:4px 0;font:11px ui-monospace,SFMono-Regular,Consolas,monospace}.summary-line{margin:0}.admin-search{display:grid;grid-template-columns:minmax(220px,620px) max-content max-content;gap:8px;align-items:center;margin:24px 0 12px}.admin-search input{min-height:44px;padding:8px 12px}.admin-search button{min-height:44px;padding:8px 16px}.admin-search a{padding:8px;color:var(--muted);font:12px ui-monospace,SFMono-Regular,Consolas,monospace}.admin-tabs{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}.admin-tabs::-webkit-scrollbar{display:none}.admin-tabs a{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-bottom:2px solid transparent;color:var(--muted);font:11px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.06em;text-decoration:none;text-transform:uppercase;white-space:nowrap}.admin-tabs a:hover,.admin-tabs a:focus-visible{color:var(--text)}.admin-tabs a[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent)}.admin-tabs span{color:inherit;opacity:.7}.admin-help{margin:8px 0 0;color:var(--muted);font-size:.78rem}.admin-help summary{width:max-content;min-height:44px;padding:13px 0;cursor:pointer;font:11px ui-monospace,SFMono-Regular,Consolas,monospace}.admin-help p{max-width:900px;margin:0 0 12px;font-size:.78rem}.result-line,.empty-state{margin:16px 0;font:12px ui-monospace,SFMono-Regular,Consolas,monospace}.people{margin-top:8px;border-top:1px solid var(--line)}.person{margin:0;padding:0;border:0;border-bottom:1px solid var(--line)}.person-summary{display:grid;grid-template-columns:8px minmax(170px,1fr) 84px 130px 12px;gap:12px;align-items:center;min-height:48px;padding:7px 12px;cursor:pointer;list-style:none}.person-summary::-webkit-details-marker{display:none}.person-summary:hover{background:var(--surface)}.person-summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.status-dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}.blocked-person .status-dot{background:var(--danger)}.person-name{min-width:0;font:600 15px/1.2 "Fraunces",Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.blocked-label{display:inline;margin-left:7px;color:var(--danger);font:9px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}.person-name small{display:inline;margin:0 0 0 9px;font:10px ui-monospace,SFMono-Regular,Consolas,monospace}.person-count,.person-seen{color:var(--muted);font:10px ui-monospace,SFMono-Regular,Consolas,monospace;text-align:right;white-space:nowrap}.disclosure{width:7px;height:7px;border-right:1px solid var(--muted);border-bottom:1px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform 140ms ease-out}.person[open]>.person-summary .disclosure{transform:rotate(225deg) translate(-1px,-1px)}.person-body{padding:0 12px 12px;background:rgba(255,255,255,.012)}.person .table{margin:0;border-top:1px solid var(--line)}.person table{min-width:940px}.person th,.person td{padding:8px 10px}.person th{font-size:.62rem}.person td{font-size:.78rem}.person td:first-child{width:24%}.person td:nth-child(2){width:27%}.person td:nth-child(3){width:21%}.person td:nth-child(4){width:16%}.person td:last-child{width:12%}.person small{font-size:.62rem;margin-top:2px}.badge{padding:1px 5px;font-size:.52rem}.badge.crawler{border-color:var(--info);color:var(--info)}.badge.spoof{border-color:var(--danger);color:var(--danger)}.ua{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.35;opacity:.85}.ban-reason{color:var(--danger)}.manage{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.manage>summary{width:max-content;min-height:44px;padding:14px 0;color:var(--muted);font-size:.68rem;cursor:pointer}.manage[open]>summary{color:var(--accent)}.manage form{min-width:190px;padding:8px 0}.manage label{gap:4px;font-size:.62rem}.manage input{min-height:44px;padding:7px 9px;font-size:.78rem}.actions{margin-top:6px}.actions button,.account-manage button{min-height:44px;padding:8px 10px;font-size:.68rem}.account-manage{margin-left:auto;padding:8px 0}.account-manage form{display:grid;grid-template-columns:minmax(180px,300px) auto;align-items:end;gap:8px}.pager{display:flex;justify-content:flex-end;align-items:center;gap:14px;padding:10px 0 0;color:var(--muted);font:10px ui-monospace,SFMono-Regular,Consolas,monospace}.pager a{color:var(--accent)}.blocked-row{box-shadow:inset 2px 0 var(--danger)}@media(prefers-reduced-motion:reduce){.disclosure,button,.skip-button{transition:none}}@media(max-width:700px){.admin{width:min(100% - 24px,1440px);margin:20px auto}.admin-title{display:block}.admin-title>p{margin-top:8px}.admin-search{grid-template-columns:1fr auto}.admin-search a{grid-column:1/-1;padding:0}.person-summary{grid-template-columns:8px minmax(0,1fr) 68px 12px;gap:8px;padding:7px 8px}.person-seen{display:none}.person-name small{display:block;margin:2px 0 0;overflow:hidden;text-overflow:ellipsis}.person-body{padding:0 8px 8px}.person .table{overflow:visible}.person table,.person tbody,.person tr,.person td{display:block;min-width:0}.person thead{display:none}.person tr{padding:8px 0;border-bottom:1px solid var(--line)}.person td{width:auto!important;padding:3px 4px;border:0}.person td:before{display:block;margin-bottom:2px;color:var(--muted);font:9px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}.person td:nth-child(1):before{content:"Device"}.person td:nth-child(2):before{content:"Identity"}.person td:nth-child(3):before{content:"Network"}.person td:nth-child(4):before{content:"Activity"}.person td:nth-child(5):before{content:"Controls"}.account-manage form{grid-template-columns:1fr}.pager{justify-content:space-between}}
-.device-manage form+form{border-top:1px solid var(--line)}
-.visits{margin:20px 0 4px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.visit-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--line)}
-.visit-card{display:grid;gap:2px;padding:14px 16px;background:var(--bg)}
-.visit-label{color:var(--muted);font:10px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase}
-.visit-views{font:700 2rem/1 "Fraunces",Georgia,serif;color:var(--text);letter-spacing:-.02em}
-.visit-sub{color:var(--muted);font:10px ui-monospace,SFMono-Regular,Consolas,monospace}
-.visit-uniques{margin-top:4px;color:var(--accent);font:11px ui-monospace,SFMono-Regular,Consolas,monospace}
-.visit-hosts{margin-top:16px}
-.visit-hosts ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 24px;margin:8px 0 0;padding:0;list-style:none}
-.visit-hosts li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font:11px ui-monospace,SFMono-Regular,Consolas,monospace}
-.visit-hosts li span:last-child{color:var(--accent)}
-.lag-panel{border-top:0;padding-top:0}
-.lag-panel a{color:inherit}
-.lag-ok{color:var(--muted);font-weight:400}
-.lag-bad{color:#e0624f}
-.lag-table{width:100%;border-collapse:collapse;margin-top:12px;font:12px ui-monospace,SFMono-Regular,Consolas,monospace}
-.lag-table th{text-align:left;color:var(--muted);font-weight:400;padding:6px 8px;border-bottom:1px solid var(--line)}
-.lag-table td{vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
-.lag-table td small{display:block;color:var(--muted);margin-top:2px}
-.lag-seats{margin:0;padding:0;list-style:none}
-.lag-heading{font-size:15px;margin:28px 0 4px}
-.lag-heading a{font-size:12px;font-weight:400;color:var(--muted)}
-.lag-table p{margin:6px 0 0}
-.lag-row-bad td:first-child{box-shadow:inset 2px 0 #e0624f}
-.live-playing{color:#7fd18b}
-.live-idle{color:#e5c07b}
-.live-background{color:var(--muted);font-weight:400}
-.live-row-playing td:first-child{box-shadow:inset 2px 0 #7fd18b}
-.live-room{color:var(--muted);font-size:.75rem}
-.dev-line{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0;padding:10px 12px;border:1px solid #ffd23f55;border-radius:6px;font-size:.8rem}
-.dev-line b{color:#ffd23f}
-.dev-line span{flex:1 1 320px}
-.dev-line input{width:9em}
-.visit-note{margin:14px 0 0;color:var(--muted);font-size:.7rem;line-height:1.5}
-.account-controls{display:grid;grid-template-columns:minmax(180px,1fr) minmax(260px,1.5fr) minmax(180px,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.account-controls form{display:grid;grid-template-columns:1fr;align-content:start;gap:8px;padding:12px 16px 12px 0}
-.account-controls form+form{padding-left:16px;border-left:1px solid var(--line)}
-.password-note{margin:8px 0 0;font-size:.72rem}
-@media(max-width:700px){.account-controls{grid-template-columns:1fr}.account-controls form{padding:12px 0}.account-controls form+form{padding-left:0;border-top:1px solid var(--line);border-left:0}}
+*,*::before,*::after{box-sizing:border-box}
+:root{--ink:#fff;--text:#d2d2d2;--second:#a3a3a3;--line:#333;--edge:#7a7a7a;--peach:#ffb48f;--bad:#ff6b6b;--gutter:clamp(20px,4vw,64px);color-scheme:dark}
+body{margin:0;background:#000;color:var(--text);font:400 17px/1.5 "Figtree",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--ink);text-decoration-color:var(--peach);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--peach);outline-offset:3px}
+h1,h2{margin:0;color:var(--ink);text-wrap:balance}
+h1{font-weight:500;font-size:clamp(32px,3.6vw,50px);line-height:1.14;letter-spacing:-.02em}
+h2{font-weight:600;font-size:clamp(23px,2vw,28px);line-height:1.2;letter-spacing:-.01em}
+p{margin:0 0 1em}
+small{display:block;font-size:15px;line-height:1.4;color:var(--second)}
+label{display:grid;gap:6px;color:var(--ink);font-weight:600}
+input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--edge);border-radius:0;background:#000;color:var(--ink);font:400 17px/1.4 "Figtree",system-ui,sans-serif;appearance:none}
+input::placeholder{color:var(--second);opacity:1}
+button{min-height:44px;padding:8px 20px;border:1px solid var(--ink);border-radius:0;background:var(--ink);color:#000;font:600 16px/1.2 "Figtree",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--text);border-color:var(--text)}
+.danger{background:#000;color:var(--bad);border-color:currentColor}.danger:hover{background:var(--bad);border-color:var(--bad);color:#000}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.muted{color:var(--second)}.bad,.error{color:var(--bad)}
+.auth{max-width:calc(30em + 2*var(--gutter));margin:0;padding:clamp(40px,9vh,110px) var(--gutter)}
+.auth h1{margin-bottom:14px}.auth form{display:grid;gap:20px;margin:28px 0}.auth button{justify-self:start;min-height:46px;padding-inline:26px}.auth p{margin-bottom:10px}
+.privacy{max-width:calc(42em + 2*var(--gutter))}.privacy p{margin-bottom:1em}.privacy h2{margin:36px 0 10px}
+
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 26px;padding:20px var(--gutter) 0}
+.top>a{margin-right:auto;font-weight:600;font-size:19px}.top nav{display:flex;flex-wrap:wrap;gap:0 24px}
+.top a{padding:8px 0;text-decoration:none}.top a:hover,.top [aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--peach)}
+.foot{margin-top:80px;padding:22px var(--gutter) 40px;border-top:1px solid var(--line);color:var(--second);font-size:16px;overflow-wrap:anywhere}
+.admin{padding:clamp(26px,3.4vw,50px) var(--gutter) 0}
+.lead{margin:12px 0 0;max-width:44em;font-size:19px;line-height:1.45}
+.block{margin-top:clamp(48px,5vw,76px)}.block>h2{margin-bottom:12px}
+.two{display:grid;gap:40px clamp(30px,5vw,84px)}@media(min-width:980px){.two{grid-template-columns:1fr 1.5fr}}
+.empty{margin:18px 0;color:var(--second)}.after{margin:14px 0 0;max-width:46em;font-size:16px;color:var(--second)}
+
+table{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}
+th{padding:6px 24px 8px 0;text-align:left;font-weight:400;color:var(--second);vertical-align:bottom}
+td{padding:12px 24px 12px 0;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+th:last-child,td:last-child{padding-right:0}
+td>a:first-child,td strong{font-weight:600;color:var(--ink)}
+.wide{margin-top:24px}.two .wide{margin-top:0}.plain{margin:0;padding:0;list-style:none}.plain li+li{margin-top:4px}
+.num{text-align:right}.counts td{padding-block:9px}.counts .big{font-size:clamp(25px,2.2vw,32px);line-height:1.2;color:var(--ink);letter-spacing:-.01em}
+.playing{color:var(--ink);font-weight:600}.playing::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--peach)}
+.bars{margin:0;padding:0;list-style:none;font-size:16px;font-variant-numeric:tabular-nums}
+.bars li{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;align-items:center;gap:14px;padding:4px 0}
+.bars i{height:12px;background:#8c8c8c}.bars li span:last-child{text-align:right;color:var(--ink)}
+
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.dev{display:flex;flex-wrap:wrap;align-items:end;gap:12px 30px;margin-top:22px}
+.dev p{flex:1 1 26em;max-width:46em;margin:0;font-size:16px;color:var(--second)}.dev b{color:var(--ink)}.dev input{width:10em}.dev div{display:flex;gap:10px;align-items:end}
+.dev label{font-size:16px}
+.lead+.find{margin-top:24px}.find{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.find input[type=search]{flex:1 1 16em;max-width:34em}.find a{padding:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:14px}
+.tabs a{padding:9px 0;color:var(--second);text-decoration:none}.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current]{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--peach);text-underline-offset:6px}.tabs span{margin-left:7px;color:var(--second)}
+summary{cursor:pointer}.help{margin:4px 0 0;font-size:16px;color:var(--second)}.help summary{width:max-content;padding:10px 0}.help summary:hover{color:var(--ink)}.help p{max-width:46em}
+.people{margin-top:10px;border-bottom:1px solid var(--line)}.person{border-top:1px solid var(--line)}
+.person>summary{display:grid;grid-template-columns:minmax(0,1fr) 7em 11em;gap:20px;align-items:baseline;padding:13px 0;list-style:none}
+.person>summary::-webkit-details-marker{display:none}.person>summary b{font-weight:600;color:var(--ink);margin-right:10px}
+.person>summary:hover b,.person[open]>summary b{text-decoration:underline;text-decoration-color:var(--peach);text-decoration-thickness:2px;text-underline-offset:3px}
+.person>summary span{color:var(--second)}.person>summary span+span{text-align:right}.person .bad{color:var(--bad)}
+.body{padding:0 0 26px}.manage>summary{width:max-content;padding:8px 0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--peach);text-decoration-thickness:1px;text-underline-offset:3px}
+td .manage>summary{padding-top:0}.manage form{display:grid;gap:10px;align-content:start;justify-items:start;margin:10px 0 18px}.manage label{width:100%;font-size:16px}
+.account{display:grid;gap:10px 40px;margin-bottom:10px;max-width:74em}@media(min-width:800px){.account{grid-template-columns:repeat(3,1fr)}}
+.devices td:nth-child(1){width:23%}.devices td:nth-child(2){width:27%}.devices td:nth-child(3){width:19%}.devices td:nth-child(5){width:13%}
+.ua{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pager{display:flex;gap:20px;margin-top:14px;color:var(--second)}
+.messages{margin:20px 0 0;padding:0;list-style:none}.messages li{padding:22px 0;border-top:1px solid var(--line)}
+.said{margin:0 0 6px;max-width:38em;font-size:20px;line-height:1.45;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}.done .said{color:var(--second)}
+.aside{margin:0 0 14px;font-size:16px;color:var(--second)}
+@media(max-width:759px){
+.wide,.wide tbody,.wide tr,.wide td{display:block;width:auto!important}.wide thead{display:none}.wide tr{padding:14px 0;border-top:1px solid var(--line)}.wide td{padding:3px 0;border:0}
+.wide td[data-l]{display:grid;grid-template-columns:7em minmax(0,1fr)}.wide td[data-l]::before{content:attr(data-l);color:var(--second)}.wide td[data-l]>*{grid-column:2}
+.person>summary{grid-template-columns:minmax(0,1fr) auto;gap:12px}.person>summary span:last-child{display:none}
+.bars li{grid-template-columns:7em minmax(0,1fr) 3.6em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 `;

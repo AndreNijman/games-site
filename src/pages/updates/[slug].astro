@@ -22,33 +22,25 @@ const count = updates.length - 1;
   <Fragment slot="head">
     <link rel="alternate" type="application/rss+xml" title="Game updates" href="/updates.xml" />
   </Fragment>
-  <Header />
+  <Header here="updates" />
   <main id="main" tabindex="-1">
-    <div class="hero hero--short">
-      <div class="wrap hero__grid">
-        <div>
-          <p class="label">Changelog</p>
-          <h1>{game.name}</h1>
-          <p class="lede">
-            {count === 0
-              ? <>Launched {formatDate(launch.at)}. No updates since, yet.</>
-              : <>{count} {count === 1 ? "update" : "updates"} since it launched on {formatDate(launch.at)}. Last updated {formatDate(updates[0].at)}.</>}
-          </p>
-          <div class="btnrow">
-            <a class="btn" href={gameUrl(game)}>Play {game.name}</a>
-            <a class="btn btn--plain" href="/updates">Every game’s updates</a>
-          </div>
-        </div>
-        <a class="hero__art" href={gameUrl(game)} aria-hidden="true" tabindex="-1">
-          <img class="sticker" src={artPath(game.image)} width="1000" height="525" alt={game.alt} />
-        </a>
+    <div class="split split--game">
+      <div>
+        <h1>{game.name}</h1>
+        <p>
+          {count === 0
+            ? <>It went up on {formatDate(launch.at)} and hasn't been updated since.</>
+            : <>{count} {count === 1 ? "update" : "updates"} since it went up on {formatDate(launch.at)}. The last was on {formatDate(updates[0].at)}.</>}
+        </p>
+        <p><a href={gameUrl(game)}>Play {game.name}</a>, or see <a href="/updates">every game's updates</a>.</p>
       </div>
+      <a class="split__art" href={gameUrl(game)} aria-hidden="true" tabindex="-1">
+        <img src={artPath(game.image)} width="1000" height="525" alt={game.alt} />
+      </a>
     </div>
-    <section class="changelog" aria-labelledby="log-heading">
-      <div class="wrap">
-        <h2 class="visually-hidden" id="log-heading">Updates to {game.name}</h2>
-        {updates.map((u) => <Update update={u} log={log} />)}
-      </div>
+    <section class="split" aria-labelledby="log-heading">
+      <h2 id="log-heading">What changed</h2>
+      <div>{updates.map((u) => <Update update={u} log={log} />)}</div>
     </section>
   </main>
   <Footer />

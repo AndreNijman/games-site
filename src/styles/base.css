@@ -1,54 +1,47 @@
-/* The reset and the pieces every page shares. Page-specific layout lives in
- * home.css and prose.css. */
+/* What every page shares: type, links, the header and the footer. */
 @import "./tokens.css";
 @import "./fonts.css";
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
-
-body {
-  margin: 0;
-  background: var(--surface-base);
-  color: var(--text-primary);
-  font-family: var(--body);
-  -webkit-font-smoothing: antialiased;
-  background-image: var(--paper-tooth);
-}
-
-a { color: inherit; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-img { max-width: 100%; height: auto; display: block; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; background: var(--page); }
+body { margin: 0; background: var(--page); color: var(--text); font: 400 18px/1.55 var(--font); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+img, video { max-width: 100%; height: auto; display: block; }
 [hidden] { display: none !important; }
+a { color: var(--ink); text-decoration-color: var(--peach); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--peach); outline-offset: 3px; }
+h1, h2, h3 { margin: 0; color: var(--ink); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+h1 { font-size: clamp(32px, 3.6vw, 50px); font-weight: 500; line-height: 1.14; letter-spacing: -.02em; }
+h2 { font-size: clamp(27px, 2.5vw, 34px); }
+h3 { font-size: 20px; }
+p { margin: 0 0 1em; }
+p:last-child { margin-bottom: 0; }
+figure { margin: 0; }
+figcaption { color: var(--second); font-size: 15.5px; line-height: 1.45; margin-top: 12px; }
+.skip { position: absolute; left: -9999px; z-index: 99; background: var(--ink); color: var(--page); padding: 12px 20px; }
+.skip:focus { left: 12px; top: 12px; }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-.skip {
-  position: absolute; left: -9999px; z-index: 99;
-  background: var(--text-primary); color: var(--surface-base);
-  padding: 10px 16px;
-}
-.skip:focus { left: 10px; top: 10px; }
+/* ── the header ───────────────────────────────────────────── */
+.top { display: flex; align-items: baseline; gap: 6px 26px; padding: 24px var(--gutter) 0; }
+.top a { text-decoration: none; }
+.top a:hover, .top [aria-current] { text-decoration: underline; text-decoration-thickness: 2px; }
+.top__name { margin-right: auto; font-weight: 600; font-size: 19px; }
+.top__links { display: flex; flex-wrap: wrap; gap: 4px 26px; list-style: none; margin: 0; padding: 0; }
+.top__links a { display: block; padding: 8px 0; }
+.top__more { display: none; position: relative; }
+.top__more summary { display: flex; align-items: center; gap: 6px; min-height: 44px; list-style: none; cursor: pointer; user-select: none; }
+.top__more summary::-webkit-details-marker { display: none; }
+.top__more .icon { transition: rotate 200ms var(--soft); }
+.top__more[open] .icon { rotate: 180deg; }
+.top__more ul { position: absolute; z-index: 20; right: 0; top: 100%; width: 230px; margin: 0; padding: 8px 0; list-style: none; background: var(--page); color: var(--ink); border: 1px solid var(--line); }
+.top__more li a { display: block; padding: 10px 20px; color: var(--ink); }
+@media (max-width: 759px) { .top { align-items: center; padding-top: 12px; } .top__links { display: none; } .top__more { display: block; } }
 
-/* ── the sticker: a solid edge and a hard shadow, like his sprites ── */
-.sticker {
-  border: var(--edge);
-  box-shadow: var(--shadow);
-  background: var(--surface-raised);
-  transition: transform var(--dur-press) ease, box-shadow var(--dur-press) ease;
-}
-a.sticker:hover, a.sticker:focus-visible {
-  transform: translate(3px, 3px);
-  box-shadow: 2px 2px 0 var(--outline-strong);
-}
+/* ── footer ───────────────────────────────────────────────── */
+.foot { display: flex; flex-wrap: wrap; gap: 4px 26px; margin-top: clamp(70px, 9vw, 130px); padding: 22px var(--gutter) 40px; border-top: 1px solid var(--line); color: var(--second); font-size: 16px; }
+.foot a { color: inherit; padding: 8px 0; } .foot a:hover { color: var(--ink); }
+.foot span { padding: 8px 0; } .foot span:first-child { margin-right: auto; }
 
-/* a small caps kicker with a rule running out to the right */
-.label, .eyebrow, .more__head {
-  font-family: var(--body); font-weight: 600; font-size: 12px;
-  letter-spacing: .15em; text-transform: uppercase; color: var(--accent);
-  margin: 0 0 16px; display: flex; align-items: center; gap: 11px;
-}
-.label::after, .eyebrow::after, .more__head::after {
-  content: ""; flex: 1; height: 2px; background: var(--surface-selected); opacity: .45;
-}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

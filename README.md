@@ -23,17 +23,18 @@ npm run deploy       # wrangler deploy: the Worker, not the hub
 
 ## The hub
 
-`src/data/games.ts` is the list: the cards, the number in the strip and the
+`src/data/games.ts` is the list: the cards, the number at the top and the
 CollectionPage structured data are all drawn from it. Adding a game there,
 with its screenshot in `public/` and `npm run art`, is the edit.
 `tests/unit/games.test.ts` then holds it to the Worker's own `GAMES` table
-(names, screenshots, credits) and checks that the cards still fill every row.
+(names, screenshots, credits).
 
-The design is andrenijman.com's: `src/styles/tokens.css`, `fonts.css`,
-`base.css` and `kit.css` are shared word for word with AndreNijman/portfolio.
-Rime OS's default dark, stickers with a solid edge and a hard shadow,
-Fraunces and Hanken Grotesk served from `/fonts/`. `hub.css` adds only what
-the portfolio has no use for: the account controls and the advertising.
+The design is andrenijman.com's: `src/styles/tokens.css`, `fonts.css` and
+`base.css` are shared word for word with AndreNijman/portfolio. Black, white
+and grey in Figtree, with peach only on link underlines, the focus ring and
+the chosen option. `hub.css` is everything else. The Worker's own pages carry
+the same colours in `worker/index.js`. Fraunces and Hanken Grotesk stay in
+`/fonts/` because Workers deployed before this look still load them.
 
 ## Updates
 

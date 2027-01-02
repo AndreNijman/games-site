@@ -2,18 +2,18 @@
 import Base from "../layouts/Base.astro";
 import Header from "../components/Header.astro";
 import GameCard from "../components/GameCard.astro";
+import Footer from "../components/Footer.astro";
 import Ads from "../components/Ads.astro";
 import Update from "../components/Update.astro";
 import { ALL, UPDATED } from "../data/changelog";
-import { gameUrl, artPath } from "../data/games";
-import { HERO, ORDERED, ORDER_SOURCE } from "../data/hub-order";
+import { gameUrl } from "../data/games";
+import { NEWEST, ORDERED, ORDER_SOURCE } from "../data/hub-order";
 
 const ORIGIN = "https://games.andrenijman.com/";
-// the newest updates players would notice, for the band under the games
+// the newest updates players would notice, for the list under the games
 const LATEST = ALL.filter((u) => u.playerFacing !== false && u.summary).slice(0, 4);
-// the newest of them, flagged at the top of the hero: its first sentence
-const NEWEST = LATEST[0];
-const newestLine = NEWEST?.summary!.split(/(?<=[.!?])\s/)[0].replace(/\.$/, "");
+// the newest of them, named at the top of the page
+const LAST = LATEST[0];
 const title = "Games by Andre Nijman · free browser games";
 const description = "Free browser games by Andre Nijman: original games and credited open-source projects, including ONE WORLD, TOPOUT, OVERPOP, Wildbound.io, and more.";
 const ogDescription = "Free browser games spanning competitive puzzling, tower defense, survival, sandbox adventure, horror, and roguelikes. Nothing to download.";
@@ -85,205 +85,92 @@ const site = {
     <script type="application/ld+json" set:html={JSON.stringify(site, null, 2)} />
   </Fragment>
 
-  <Header />
+  <Header here="games" />
 
   <main id="main" tabindex="-1">
-    <div class="hero">
-      <div class="wrap hero__grid">
-        <div>
-          {NEWEST && (
-            <a class="splash sticker" href={`/updates#u-${NEWEST.id}`}>
-              <span class="splash__tag"><span class="splash__dot" aria-hidden="true"></span>New update</span>
-              <span class="splash__text"><b>{NEWEST.log.game.name}</b> {newestLine}</span>
-              <span class="splash__go" aria-hidden="true">→</span>
-            </a>
-          )}
-          <p class="label">The browser is your playground</p>
-          <h1>Hop on<br /><em>the games.</em></h1>
-          <p class="lede">A little collection of big distractions. Original games, friends’ creations, and credited open-source projects. All free. Pick one and play.</p>
-          <div class="btnrow">
-            <a class="btn" href="#games">Find your next game ↓</a>
-          </div>
-        </div>
-        <div class="reel" id="reel" role="region" aria-roledescription="carousel" aria-label="Featured games">
-          <div class="reel__track" id="reel-track">
-            {HERO.map((slide, i) => (
-              <a class="hero__art reel__slide" href={gameUrl(slide.game)} aria-label={`${slide.tag}: ${slide.game.label}`}
-                aria-roledescription="slide" aria-hidden={i > 0 ? "true" : undefined} tabindex={i > 0 ? -1 : undefined}>
-                <img class="sticker" src={artPath(slide.game.image)} width="1400" height="735"
-                  fetchpriority={i === 0 ? "high" : undefined} loading={i === 0 ? undefined : "lazy"} alt={slide.game.alt} />
-                <span class="hero__cap">{slide.tag} · {slide.game.name}</span>
-              </a>
-            ))}
-          </div>
-          {HERO.length > 1 && (
-            <div class="reel__dots" id="reel-dots">
-              {HERO.map((slide, i) => (
-                <button type="button" aria-label={`Show ${slide.tag.toLowerCase()}: ${slide.game.name}`} aria-pressed={i === 0 ? "true" : "false"}></button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+    <div class="intro">
+      <h1>These are games I've made, and a few by other people.</h1>
+      <p>
+        All {ORDERED.length} are free and run in your browser. The newest is <a href={gameUrl(NEWEST)}>{NEWEST.name}</a>{LAST && <>, and the last one to get an update was <a class="intro__update" href={`/updates#u-${LAST.id}`}>{LAST.log.game.name}</a></>}.
+      </p>
     </div>
 
     <aside class="ad-inline" id="ad-leaderboard" aria-label="Advertisement" hidden>
-      <div class="wrap">
-        <p class="ad-label">Advertisement</p>
-        <div class="ad-host" id="ad-leaderboard-host"></div>
-      </div>
+      <p class="ad-label">Advertisement</p>
+      <div class="ad-host" id="ad-leaderboard-host"></div>
     </aside>
 
     <section id="games" aria-labelledby="games-heading">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="label">The games</p>
-          <h2 id="games-heading">Pick your kind of chaos.</h2>
-          <p>Solo adventures. Friendly competition. One more round.</p>
+      <h2 class="visually-hidden" id="games-heading">All the games</h2>
+      <div class="finder" id="finder" role="search" aria-label="Find a game" hidden>
+        <input class="field" id="games-q" type="search" placeholder="Search by name or kind" aria-label="Search the games" autocomplete="off" spellcheck="false" />
+        <div class="finder__sort" role="group" aria-label="Sort the games">
+          <button type="button" data-sort="popular" aria-pressed="true">Most played</button>
+          <button type="button" data-sort="updated" aria-pressed="false">Updated</button>
+          <button type="button" data-sort="name" aria-pressed="false">A–Z</button>
+          <button type="button" data-sort="genre" aria-pressed="false">Kind</button>
         </div>
-        <div class="finder" id="finder" role="search" aria-label="Find a game" hidden>
-          <input class="finder__q" id="games-q" type="search" placeholder="Search by name or genre" aria-label="Search the games" autocomplete="off" spellcheck="false" />
-          <div class="finder__sort" role="group" aria-label="Sort the games">
-            <button type="button" data-sort="popular" aria-pressed="true">Popular</button>
-            <button type="button" data-sort="updated" aria-pressed="false">Updated</button>
-            <button type="button" data-sort="name" aria-pressed="false">A–Z</button>
-            <button type="button" data-sort="genre" aria-pressed="false">Genre</button>
-          </div>
-          <p class="finder__count" id="games-count" role="status"></p>
-        </div>
-        <div class="games" data-order={ORDER_SOURCE}>
-          {ORDERED.map((game, i) => <GameCard game={game} eager={i < 3} updated={UPDATED.get(game.host)} />)}
-        </div>
-        <p class="games-none" id="games-none" hidden>Nothing matches that. <button type="button" class="nav-link" id="games-clear">Clear the search</button></p>
+        <p class="finder__count" id="games-count" role="status"></p>
       </div>
+      <div class="games" data-order={ORDER_SOURCE}>
+        {ORDERED.map((game, i) => <GameCard game={game} eager={i < 5} updated={UPDATED.get(game.host)} />)}
+      </div>
+      <p class="games-none" id="games-none" hidden>No game matches that. <button type="button" class="link" id="games-clear">Clear the search</button></p>
     </section>
 
     {LATEST.length > 0 && (
-      <section class="latest" id="updates" aria-labelledby="updates-heading">
-        <div class="wrap">
-          <div class="section-head">
-            <p class="label">What’s new</p>
-            <h2 id="updates-heading">Fresh off the build.</h2>
-            <p>The newest changes across every game. Each game keeps its whole history.</p>
-          </div>
-          <div class="latest__list">
-            {LATEST.map((u) => <Update update={u} log={u.log} showGame />)}
-          </div>
-          <div class="btnrow">
-            <a class="btn" href="/updates">Every update</a>
-          </div>
+      <section class="split" id="updates" aria-labelledby="updates-heading">
+        <div>
+          <h2 id="updates-heading">Recent updates</h2>
+          <p>Most games change after they go up. <a href="/updates">Every update</a> is written down, back to each game's first day.</p>
+        </div>
+        <div>
+          {LATEST.map((u) => <Update update={u} log={u.log} showGame />)}
         </div>
       </section>
     )}
 
-    <section class="feedback" id="feedback" aria-labelledby="feedback-heading">
-      <div class="wrap feedback__grid">
-        <div class="section-head">
-          <p class="label">Your turn</p>
-          <h2 id="feedback-heading">Tell me something.</h2>
-          <p>A game you want on here, something that bugs you, an idea to make a game better. I read every one.</p>
-        </div>
-        <form class="fb sticker" id="fb" novalidate hidden>
-          <fieldset class="fb__kinds">
-            <legend class="fb__label">What is it?</legend>
-            <label><input type="radio" name="kind" value="idea" checked /><span>Game idea</span></label>
-            <label><input type="radio" name="kind" value="feedback" /><span>Feedback</span></label>
-            <label><input type="radio" name="kind" value="change" /><span>Change something</span></label>
-            <label><input type="radio" name="kind" value="bug" /><span>Something’s broken</span></label>
-          </fieldset>
-          <label class="fb__field">
-            <span class="fb__label">Which game? <span class="fb__opt">(optional)</span></span>
-            <select name="game">
-              <option value="">Not about one game</option>
-              <option value="The hub">This page, the hub</option>
-              {[...ORDERED].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" })).map((g) => <option value={g.name}>{g.name}</option>)}
-            </select>
-          </label>
-          <label class="fb__field">
-            <span class="fb__label">Your message</span>
-            <textarea name="message" rows="5" maxlength="2000" required placeholder="Add Geometry Dash. Or: in BOP the laser is way too strong."></textarea>
-          </label>
-          <label class="fb__field">
-            <span class="fb__label">Name or contact <span class="fb__opt">(optional, if you want a reply)</span></span>
-            <input name="contact" type="text" maxlength="120" autocomplete="off" />
-          </label>
-          <label class="fb__trap" aria-hidden="true">Website <input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
-          <div class="fb__send">
-            <button class="btn" type="submit">Send it</button>
-            <p class="fb__status" id="fb-status" role="status"></p>
-          </div>
-        </form>
+    <section class="split" id="feedback" aria-labelledby="feedback-heading">
+      <div>
+        <h2 id="feedback-heading">Feedback</h2>
+        <p>Tell me if something's broken or unfair, or if there's a game you want on here. I read all of it.</p>
       </div>
-    </section>  </main>
+      <form class="fb" id="fb" novalidate hidden>
+        <fieldset>
+          <legend>What is it?</legend>
+          <label><input type="radio" name="kind" value="idea" checked />An idea for a game</label>
+          <label><input type="radio" name="kind" value="feedback" />Feedback</label>
+          <label><input type="radio" name="kind" value="change" />Something to change</label>
+          <label><input type="radio" name="kind" value="bug" />Something's broken</label>
+        </fieldset>
+        <label>Which game? <span>(optional)</span>
+          <select class="field" name="game">
+            <option value="">Not about one game</option>
+            <option value="The hub">This page</option>
+            {[...ORDERED].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" })).map((g) => <option value={g.name}>{g.name}</option>)}
+          </select>
+        </label>
+        <label>Message
+          <textarea class="field" name="message" rows="5" maxlength="2000" required></textarea>
+        </label>
+        <label>Name or contact <span>(optional, if you want a reply)</span>
+          <input class="field" name="contact" type="text" maxlength="120" autocomplete="off" />
+        </label>
+        <label class="fb__trap" aria-hidden="true">Website <input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
+        <div class="fb__send">
+          <button class="btn" type="submit">Send</button>
+          <p class="fb__status" id="fb-status" role="status"></p>
+        </div>
+      </form>
+    </section>
+  </main>
 
-  <footer>
-    <div class="wrap foot">
-      <span><a href="https://andrenijman.com">andrenijman.com</a> &nbsp;·&nbsp; <a href="https://github.com/AndreNijman">GitHub</a> &nbsp;·&nbsp; <a href="/_guard/privacy">Privacy &amp; ads</a></span>
-      <span class="muted">&copy; 2026 Andre Nijman · originals and credited open source</span>
-    </div>
-  </footer>
-
+  <Footer />
   <Ads />
 
   <script>
-    // The hero reel: the most played game, the newest one and the one just
-    // updated, moving on every few seconds. It holds still while the pointer or focus is on
-    // it, while the tab is hidden, and for good once the visitor picks a slide
-    // or scrolls it themselves. Reduced motion: no autoplay, no smooth scroll.
-    const reel = document.getElementById("reel");
-    const track = document.getElementById("reel-track");
-    const dots = [...(document.getElementById("reel-dots")?.querySelectorAll("button") ?? [])];
-    if (reel && track && dots.length > 1) {
-      const slides = [...track.querySelectorAll<HTMLElement>(".reel__slide")];
-      const still = matchMedia("(prefers-reduced-motion: reduce)");
-      let current = 0;
-      let held = false;
-      let stopped = still.matches;
-      let auto = false;
-
-      const mark = (i: number) => {
-        current = i;
-        slides.forEach((s, k) => {
-          if (k === i) { s.removeAttribute("aria-hidden"); s.removeAttribute("tabindex"); }
-          else { s.setAttribute("aria-hidden", "true"); s.tabIndex = -1; }
-        });
-        dots.forEach((d, k) => d.setAttribute("aria-pressed", String(k === i)));
-      };
-      const show = (i: number) => {
-        auto = true;
-        track.scrollTo({ left: slides[i].offsetLeft - slides[0].offsetLeft, behavior: still.matches ? "auto" : "smooth" });
-        mark(i);
-      };
-
-      dots.forEach((d, i) => d.addEventListener("click", () => { stopped = true; show(i); }));
-      // A swipe or trackpad scroll is the visitor's own choice: follow it, then
-      // stay. (A settle timer rather than scrollend, which older Safari lacks.)
-      let settle = 0;
-      track.addEventListener("scroll", () => {
-        clearTimeout(settle);
-        settle = window.setTimeout(() => {
-          const i = Math.round(track.scrollLeft / (slides[1].offsetLeft - slides[0].offsetLeft));
-          if (!auto) stopped = true;
-          auto = false;
-          if (i !== current) mark(i);
-        }, 150);
-      }, { passive: true });
-      for (const [on, off] of [["pointerenter", "pointerleave"], ["focusin", "focusout"]] as const) {
-        reel.addEventListener(on, () => { held = true; });
-        reel.addEventListener(off, () => { held = false; });
-      }
-      setInterval(() => {
-        if (!stopped && !held && !document.hidden) show((current + 1) % slides.length);
-      }, 5500);
-    }
-  </script>
-
-  <script>
-    // Sort and search the cards. The build's order is "Popular"; a different
-    // order or a search moves and hides the cards, then lays out the wide ones
-    // again with the build's rule (layout() in order.ts) so no row is left open.
-    import { layout } from "../data/order";
-
+    // Sort and search the cards. The build's order is "Most played"; a different
+    // order or a search moves and hides the cards. Whichever is first is large.
     const finder = document.getElementById("finder")!;
     const grid = document.querySelector<HTMLElement>("#games .games")!;
     const q = document.getElementById("games-q") as HTMLInputElement;
@@ -296,16 +183,15 @@ const site = {
     const name = new Map(cards.map((c) => [c, c.querySelector("h3")!.textContent!.trim()]));
     const genre = new Map(cards.map((c) => [c, c.dataset.genre ?? ""]));
     const updated = new Map(cards.map((c) => [c, c.dataset.updated ?? ""]));
-    // Each part on its own: the card's textContent runs the kind line, the
-    // name and the blurb together with no space, so a name never starts a word.
-    const parts = (c: HTMLElement) => [c.getAttribute("aria-label"), ...[...c.querySelectorAll(".game__body > *")].map((e) => e.textContent)];
+    // Each part on its own, so that every name and line starts a word.
+    const parts = (c: HTMLElement) => [c.getAttribute("aria-label"), c.dataset.genres, ...[...c.querySelectorAll(".game__body > *")].map((e) => e.textContent)];
     const text = new Map(cards.map((c) => [c, ` ${fold(parts(c).filter(Boolean).join(" "))}`]));
     const squashed = new Map(cards.map((c) => [c, fold(name.get(c)!).replace(/ /g, "")]));
     // a term starts a word anywhere on the card, or sits anywhere inside the name ("pop" finds OVERPOP)
     const matches = (c: HTMLElement, t: string) => text.get(c)!.includes(` ${t}`) || squashed.get(c)!.includes(t);
     const byName = (a: HTMLElement, b: HTMLElement) => name.get(a)!.localeCompare(name.get(b)!, "en", { sensitivity: "base", numeric: true });
     const sorts: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
-      // newest update first; a game with none keeps its Popular place at the end
+      // newest update first; a game with none keeps its usual place at the end
       updated: (a, b) => updated.get(b)!.localeCompare(updated.get(a)!),
       name: byName,
       genre: (a, b) => genre.get(a)!.localeCompare(genre.get(b)!, "en") || byName(a, b),
@@ -316,16 +202,11 @@ const site = {
       const terms = fold(q.value).split(" ").filter(Boolean);
       const ordered = sorts[sort] ? [...cards].sort(sorts[sort]) : cards;
       const shown = ordered.filter((c) => terms.every((t) => matches(c, t)));
-      const wides = layout(shown.map(() => ({})));
       for (const c of ordered) {
         c.hidden = !shown.includes(c);
-        c.classList.remove("game--wide", "game--wide-lg");
+        c.classList.toggle("game--first", c === shown[0]);
         grid.append(c);
       }
-      shown.forEach((c, i) => {
-        const w = wides[i].wide;
-        if (w) c.classList.add(w === "all" ? "game--wide" : "game--wide-lg");
-      });
       none.hidden = shown.length > 0;
       count.textContent = terms.length ? `${shown.length} of ${cards.length} games` : `${cards.length} games`;
     }
@@ -357,7 +238,7 @@ const site = {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
-      if ((data.message ?? "").trim().length < 3) { say("Write a little more first.", true); form.message.focus(); return; }
+      if ((data.message ?? "").trim().length < 3) { say("Write a bit more first.", true); form.message.focus(); return; }
       send.disabled = true;
       say("Sending…");
       try {
@@ -368,7 +249,7 @@ const site = {
         const out = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(out.error || "Couldn't send that. Try again in a minute.");
         form.reset();
-        say("Got it, thanks! Send another any time.");
+        say("Thanks, I've got it.");
       } catch (err) {
         say(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Couldn't send that. Check your connection and try again.", true);
       } finally {

@@ -1,23 +1,17 @@
 ---
-// One game: a sticker card with the screenshot, the genres, the name, what
-// it has, and a credit when the game is not only Andre's. Same markup as the
-// gallery on andrenijman.com; the hub opens games in the same tab.
-import type { Placed } from "../data/order";
-import { artPath, gameUrl } from "../data/games";
-interface Props { game: Placed; eager?: boolean; updated?: string }
+// One game: the picture, its name with the kind beside it, what it is, and a
+// credit when it is not only Andre's. The hub opens games in the same tab.
+import { artPath, gameUrl, type Game } from "../data/games";
+interface Props { game: Game; eager?: boolean; updated?: string }
 const { game, eager = false, updated } = Astro.props;
-const wide = game.wide === "all" ? "game--wide" : game.wide === "lg" ? "game--wide-lg" : undefined;
-const size = game.wide ? { width: 1000, height: 525 } : { width: 800, height: 420 };
-// A line that wraps never starts with its separator: each · keeps to the word before it.
-const joined = (s: string) => s.replace(/ · /g, "\u00a0· ");
+const kind = game.genre[0].toLowerCase().replace("defense", "defence");
 ---
-<a class:list={["game", "sticker", wide]} href={gameUrl(game)} aria-label={game.label} data-genre={game.genre[0]} data-updated={updated}>
-  <img src={artPath(game.image)} width={size.width} height={size.height} loading={eager ? undefined : "lazy"} alt={game.alt} />
+<a class="game" href={gameUrl(game)} aria-label={game.label} data-genre={game.genre[0]} data-genres={game.genre.join(" ")} data-updated={updated}>
+  <img src={artPath(game.image)} width="1000" height="525" loading={eager ? undefined : "lazy"} alt={game.alt} />
   <div class="game__body">
-    <p class="game__kind">{joined(game.genre.join(" · "))}</p>
-    <h3>{game.name}</h3>
-    <p>{joined(game.meta)}</p>
-    {game.credit && <p class="game__credit">{game.credit}</p>}
-    {game.notice && <p class="game__credit game__notice">{game.notice}</p>}
+    <h3>{game.name}</h3> <i>{kind}</i>
+    <p>{game.meta}</p>
+    {game.credit && <p class="game__credit">{game.credit.replace(/^./, (c) => c.toUpperCase())}</p>}
+    {game.notice && <p class="game__credit">{game.notice}</p>}
   </div>
 </a>

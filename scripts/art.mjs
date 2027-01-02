@@ -5,8 +5,8 @@
 // and are never renamed: the games-guard Worker builds each game page's social
 // card and structured data from https://games.andrenijman.com/<game>.png.
 //
-// Every picture keeps up to 1400 wide: which cards are wide depends on the
-// order the build gives them (src/data/order.ts), so any card may be one.
+// Every picture keeps up to 1400 wide: the first card is large, and which game
+// is first depends on the order the build gives them (src/data/order.ts).
 // Run after changing a screenshot: npm run art
 //
 // It also writes src/data/art-versions.ts, a hash of each WebP. The hub asks

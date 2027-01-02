@@ -1,268 +1,133 @@
-/* The hub's own pieces on top of kit.css: the header with the account
- * controls, the wide-at-three-columns card, the credit line, the advertising,
- * the updates and the splash that flags the newest. */
+/* The hub's own pieces. tokens.css, fonts.css and base.css are shared word for
+ * word with andrenijman.com (AndreNijman/portfolio); change one, change both. */
 
-/* ── header ───────────────────────────────────────────────── */
-/* the bar the build-notes pages on andrenijman.com carry */
-.site-header { border-bottom: var(--edge); background: var(--surface-raised); }
-.nav {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 12px 18px; flex-wrap: wrap; min-height: 62px;
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-.brand {
-  display: inline-flex; align-items: center; gap: 12px; min-height: 44px;
-  font-family: var(--display); font-variation-settings: var(--display-cut);
-  font-weight: 700; font-size: 20px; letter-spacing: -.02em;
-  color: var(--text-primary); text-decoration: none;
-}
-.brand:hover { color: var(--accent); }
-.brand__mark {
-  display: grid; place-items: center; width: 30px; height: 30px;
-  border: 2px solid var(--outline-strong); box-shadow: 2px 2px 0 var(--outline-strong);
-  background: var(--accent); color: var(--on-accent); font: 700 12px/1 var(--body);
-}
-.brand__sub { color: var(--text-secondary); }
-.nav-right { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
-.nav-link {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0;
-  font: 600 13.5px var(--body); letter-spacing: .09em; text-transform: uppercase;
-  color: var(--accent); text-decoration: none; background: none; border: 0; cursor: pointer;
-  transition: color var(--dur-micro) var(--ease-standard);
-}
-.nav-link:hover, .nav-link:focus-visible { color: var(--text-primary); }
-.account { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; font-size: 14px; color: var(--text-secondary); }
-.account-name { color: var(--text-primary); font-weight: 600; overflow-wrap: anywhere; }
-.logout-form { margin: 0; display: contents; }
-@media (max-width: 560px) {
-  .account-label { display: none; }
-  .nav-right { width: 100%; justify-content: space-between; }
-}
+main:focus { outline: none; }
+.link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--peach); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.link:hover { text-decoration-thickness: 2px; }
 
+/* ── the header: every link stays out on a phone, there are only four ── */
+.hubtop { flex-wrap: wrap; }
+.hubtop nav, .account { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 26px; }
+.hubtop nav a, .hubtop button { padding: 8px 0; }
+.hubtop button:hover { text-decoration: underline; text-decoration-color: var(--peach); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.account { color: var(--second); overflow-wrap: anywhere; }
+.account form { margin: 0; } .account button { color: var(--ink); }
+@media (max-width: 759px) { .hubtop nav, .account { gap: 0 20px; } }
 
-/* ── the gallery ──────────────────────────────────────────── */
-/* Which cards are wide is worked out at build time from their order
-   (src/data/order.ts): game--wide everywhere, game--wide-lg only at three
-   columns, so every row is full at every width. */
-@media (min-width: 1060px) {
-  .game--wide-lg { grid-column: span 2; }
-  .game--wide-lg img { aspect-ratio: 2000 / 700; }
-}
-.game__body .game__credit { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--accent); }
-.game__body .game__credit + .game__notice { margin-top: 2px; }
-.game[hidden] { display: none; }
+/* ── the sentence at the top of each page ─────────────────── */
+.intro { padding: clamp(30px, 4vw, 60px) var(--gutter) clamp(26px, 3vw, 44px); }
+.intro h1 { max-width: 15em; }
+.intro p { margin: 14px 0 0; max-width: 36em; font-size: 20px; line-height: 1.45; }
 
-/* search and sort, above the gallery: shown once the script is running */
-.finder { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin-bottom: clamp(24px, 3vh, 36px); }
-.finder[hidden] { display: none; }
-.finder__q {
-  flex: 1 1 260px; min-width: 0; max-width: 440px;
-  font: 500 16px/1.2 var(--body); color: var(--text-primary);
-  padding: 12px 14px; background: var(--surface-raised);
-  border: var(--edge); box-shadow: var(--shadow-sm); border-radius: 0;
+/* ── search and sort: shown once the script is running ────── */
+.field {
+  width: 100%; min-height: 46px; padding: 10px 12px; font: inherit; font-size: 17px; color: var(--ink);
+  background: var(--page); border: 1px solid #7a7a7a; border-radius: 0; appearance: none;
 }
-.finder__q::placeholder { color: var(--text-secondary); opacity: 1; }
-.finder__sort { display: flex; border: var(--edge); box-shadow: var(--shadow-sm); }
-.finder__sort button {
-  font: 600 14px/1 var(--body); color: var(--text-secondary);
-  padding: 13px 16px; background: var(--surface-raised); border: 0; cursor: pointer;
-  transition: color var(--dur-micro) var(--ease-standard), background-color var(--dur-micro) var(--ease-standard);
+.field::placeholder { color: var(--second); opacity: 1; }
+.field:focus-visible { outline-offset: 0; }
+select.field { background: var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a3a3a3' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; padding-right: 38px; }
+.finder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 30px; padding: 0 var(--gutter); margin-bottom: 22px; }
+.finder .field { flex: 1 1 240px; max-width: 380px; }
+.finder__sort { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.finder__sort button { min-height: 44px; color: var(--second); }
+.finder__sort button:hover { color: var(--ink); }
+.finder__sort button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--peach); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.finder__count { margin: 0 0 0 auto; color: var(--second); font-size: 16px; }
+@media (max-width: 759px) { .finder .field { flex-basis: 100%; max-width: none; } }
+
+/* ── the games: the pictures touch and run to both edges ──── */
+.games { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 4px; }
+.game { display: block; min-width: 0; text-decoration: none; font-size: 16px; line-height: 1.4; color: var(--second); }
+.game img { width: 100%; aspect-ratio: 40 / 21; object-fit: cover; }
+.game__body { padding: 10px 14px 0; overflow-wrap: anywhere; }
+.game h3, .game i { display: inline; font-size: inherit; line-height: inherit; letter-spacing: 0; font-style: normal; }
+.game h3 { text-decoration-color: var(--peach); text-underline-offset: 3px; text-decoration-thickness: 2px; margin-right: 3px; }
+.game:hover h3 { text-decoration-line: underline; }
+.game p { margin: 2px 0 0; max-width: 34em; }
+.game__credit { color: var(--text); }
+.games:not(:has(.game--first)) .game:first-child, .game--first { grid-column: 1 / -1; }
+@media (max-width: 759px) { .game { font-size: 15px; } }
+@media (min-width: 760px) { .games { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1200px) { .games { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 760px) {
+  .games:not(:has(.game--first)) .game:first-child, .game--first { grid-column: span 2; grid-row: span 2; display: flex; flex-direction: column; font-size: 18px; }
+  .games:not(:has(.game--first)) .game:first-child img, .game--first img { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
 }
-.finder__sort button + button { border-left: var(--edge); }
-.finder__sort button:hover { color: var(--text-primary); }
-.finder__sort button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-.finder__count { margin: 0; font-size: 14px; color: var(--text-secondary); }
-.games-none { margin: 0; font-size: 17px; color: var(--text-secondary); }
-.games-none button { padding: 0; margin-left: 6px; }
+.games-none { padding: 30px var(--gutter); }
+
+/* ── a heading on the left, what it is about on the right ─── */
+.split { display: grid; gap: 24px clamp(30px, 6vw, 110px); padding: clamp(70px, 8vw, 120px) var(--gutter) 0; }
+.split > div:first-child { max-width: 30em; } .split h2 { margin-bottom: 10px; }
+@media (min-width: 900px) { .split { grid-template-columns: 1fr 2.2fr; } }
+.log .split { padding-top: clamp(44px, 5vw, 70px); }
+.split--game { padding-top: clamp(30px, 4vw, 60px); align-items: end; }
+.split--game h1 { margin-bottom: 14px; overflow-wrap: anywhere; }
+@media (min-width: 900px) { .split--game { grid-template-columns: 1fr 1.4fr; } .split__art { margin-right: calc(var(--gutter) * -1); } }
+.split__art img { width: 100%; }
+
+/* ── updates ──────────────────────────────────────────────── */
+.log-games { columns: 2; column-gap: 30px; margin: 0; padding: 0 var(--gutter); list-style: none; font-size: 16px; color: var(--second); }
+.log-games a { display: inline-block; padding: 5px 0; text-decoration-color: transparent; } .log-games a:hover { text-decoration-color: var(--peach); }
+@media (min-width: 760px) { .log-games { columns: 4; } }
+@media (min-width: 1200px) { .log-games { columns: 5; } }
+.upd { max-width: 44em; scroll-margin-top: 20px; }
+.upd + .upd { margin-top: 24px; }
+.upd:target .upd__text { text-decoration: underline; text-decoration-color: var(--peach); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.upd__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-size: 16px; font-weight: 400; line-height: 1.5; letter-spacing: 0; color: var(--second); }
+.upd__head a, .upd__head time:first-child { font-weight: 600; color: var(--ink); }
+.upd__text { margin: 2px 0 0; }
+.upd--quiet .upd__text { color: var(--second); }
+.upd__more, .upd__counts { margin-top: 6px; font-size: 16px; color: var(--second); }
+.upd__more summary { width: max-content; cursor: pointer; padding: 4px 0; } .upd__more summary:hover { color: var(--ink); }
+.upd__kind { margin: 10px 0 2px; color: var(--text); }
+.upd__more ul { margin: 0; padding-left: 20px; } .upd__more li { margin: 3px 0; overflow-wrap: anywhere; }
+.upd__more a { color: inherit; text-decoration-color: transparent; } .upd__more a:hover { text-decoration-color: var(--peach); }
+
+/* ── the feedback form: posts to /_guard/feedback ─────────── */
+.fb { display: grid; gap: 22px; max-width: 40em; }
+.fb fieldset { display: grid; margin: 0; padding: 0; border: 0; }
+.fb legend, .fb > label { padding: 0; color: var(--ink); font-weight: 600; }
+.fb > label span { font-weight: 400; color: var(--second); }
+.fb fieldset label { display: flex; align-items: center; gap: 12px; min-height: 40px; width: max-content; cursor: pointer; }
+.fb input[type="radio"] { width: 19px; height: 19px; margin: 0; accent-color: var(--peach); }
+.fb .field { display: block; margin-top: 6px; font-weight: 400; }
+.fb textarea { resize: vertical; min-height: 130px; }
+.fb__trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.fb__send { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.btn { min-height: 46px; padding: 0 26px; background: var(--ink); color: var(--page); font-weight: 600; }
+.btn:hover { background: var(--text); } .btn:disabled { opacity: .6; cursor: progress; }
+.fb__status { margin: 0; } .fb__status--bad { color: #ff6b6b; }
+@media (min-width: 560px) { .fb fieldset { grid-template-columns: 1fr 1fr; } .fb legend { margin-bottom: 4px; } }
 
 /* ── advertising ──────────────────────────────────────────── */
-.ad-label {
-  font-size: 11.5px; font-weight: 600; letter-spacing: .11em; text-transform: uppercase;
-  color: var(--text-secondary); opacity: 0; margin: 0 0 10px;
-  transition: opacity .2s;
-}
-.is-live .ad-label { opacity: .8; }
-.ad-inline { padding: clamp(28px, 4vw, 44px) 0 0; }
-.ad-inline .ad-host { min-height: 90px; }
-.ad-sticky {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  background: var(--surface-raised); border-top: var(--edge);
-}
-.ad-sticky-inner {
-  position: relative; display: flex; align-items: center; justify-content: center;
-  min-height: 96px; padding: 5px 60px;
-}
+.ad-label { margin: 0 0 8px; font-size: 14px; color: var(--second); opacity: 0; }
+.is-live .ad-label { opacity: 1; }
+/* Takes no room until it has filled, so the pictures don't jump when it doesn't. */
+.ad-inline { padding: 0 var(--gutter); } .ad-inline:not(.is-live) .ad-label { position: absolute; }
+.ad-inline.is-live { padding-bottom: 30px; } .ad-inline.is-live .ad-host { min-height: 90px; }
+.ad-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--page); border-top: 1px solid var(--line); }
+.ad-sticky:not(.is-live) { opacity: 0; pointer-events: none; }
+.ad-sticky-inner { position: relative; display: flex; align-items: center; justify-content: center; min-height: 96px; padding: 5px 60px; }
 /* AdSense reads offsetWidth synchronously inside push(), and a flex item
    with no width shrink-to-fits an ins that is itself width:auto. That
    circular sizing measures 0 and the slot is skipped with "No slot size
    for availableWidth=0". min-width:0 overrides the auto min-size that
    would otherwise reintroduce content-based sizing. */
 .ad-sticky-inner .ad-host { flex: 1 1 auto; width: 100%; min-width: 0; }
-/* wide screens only: the 300x600 sits in the dead gutter beside the
-   1180px content column, centred in that space and never overlapping. */
+.ad-close { position: absolute; top: 50%; right: 8px; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; font-size: 26px; color: var(--second); }
+.ad-close:hover { color: var(--ink); }
+/* Very wide screens only. The page runs edge to edge, so it makes room for the
+   300x600 once one has filled; until then the slot is laid out but unseen. */
 .ad-rail { display: none; }
 @media (min-width: 1860px) and (min-height: 720px) {
-  .ad-rail {
-    display: block; position: fixed; top: 50%; z-index: 30; width: 300px;
-    right: calc((100vw - 1180px) / 4 - 150px); transform: translateY(-50%);
-  }
+  .ad-rail { display: block; position: fixed; top: 50%; right: 20px; z-index: 30; width: 300px; translate: 0 -50%; }
+  .ad-rail:not(.is-live) { opacity: 0; pointer-events: none; }
   .ad-rail .ad-host { min-height: 600px; }
+  body:has(.ad-rail.is-live) :is(main, .foot, .top) { margin-right: 340px; }
 }
-.ad-close {
-  position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
-  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
-  font: 600 18px/1 var(--body); color: var(--text-secondary);
-  background: var(--surface-base); border: 2px solid var(--outline-strong); box-shadow: 2px 2px 0 var(--outline-strong);
-  cursor: pointer; transition: transform var(--dur-press) ease, box-shadow var(--dur-press) ease, color var(--dur-micro);
-}
-.ad-close:hover { color: var(--text-primary); transform: translate(2px, calc(-50% + 2px)); box-shadow: 0 0 0 var(--outline-strong); }
 @media (max-width: 560px) { .ad-sticky-inner { min-height: 58px; padding: 4px 60px 4px 8px; } }
-
-/* ── the hero reel: the most played game, then the newest ─────────────────
-   Each slide is a .hero__art, so it presses in like before. The track scrolls
-   sideways and snaps; its padding is room for the sticker's shadow and the
-   caption that hangs off the bottom-left corner, which would otherwise be
-   clipped by the scroll box. */
-.reel { min-width: 0; }
-.reel__track {
-  display: flex; gap: 40px; overflow-x: auto; overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory; scrollbar-width: none;
-  padding: 4px 8px 26px 16px; margin: -4px -8px 0 -16px;
-}
-.reel__track::-webkit-scrollbar { display: none; }
-.reel__slide { flex: 0 0 100%; scroll-snap-align: start; scroll-margin-left: 16px; }
-.reel__dots { display: flex; justify-content: center; gap: 4px; margin-top: 2px; }
-.reel__dots button {
-  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
-  background: none; border: 0; cursor: pointer;
-}
-.reel__dots button::before {
-  content: ""; width: 11px; height: 11px;
-  background: var(--surface-base); border: 2px solid var(--outline-strong);
-  transition: background var(--dur-micro);
-}
-.reel__dots button[aria-pressed="true"]::before { background: var(--accent); }
-.reel__dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
-
-/* ── updates: the changelog pages and the hub's latest-updates band ── */
-.visually-hidden {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-}
-.hero--short { padding-bottom: clamp(20px, 3vh, 36px); }
-.hero--short h1 { font-size: clamp(42px, 6.4vw, 84px); overflow-wrap: anywhere; }
-.changelog { padding-top: clamp(20px, 3vh, 36px); }
-.log-games { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 0 0 clamp(20px, 3vh, 34px); }
-.log-games a {
-  display: inline-flex; align-items: baseline; gap: 9px; padding: 8px 13px;
-  border: var(--edge); box-shadow: var(--shadow-sm); background: var(--surface-raised);
-  text-decoration: none; font-weight: 600; font-size: 15px;
-  transition: transform var(--dur-press) ease, box-shadow var(--dur-press) ease;
-}
-.log-games a:hover { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--outline-strong); }
-.log-games span { font-weight: 500; font-size: 13px; color: var(--text-secondary); }
-.log-month h2 { font-size: clamp(24px, 2.8vw, 32px); margin: clamp(30px, 5vh, 50px) 0 18px; }
-
-.upd {
-  max-width: 780px; margin: 0 0 14px; padding: 16px 20px 18px;
-  background: var(--surface-raised); border: var(--edge); box-shadow: var(--shadow-sm);
-  scroll-margin-top: 20px;
-}
-.upd:target { border-color: var(--accent); }
-.upd__head {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0 0 8px;
-  font-family: var(--body); font-size: 12.5px; font-weight: 600; letter-spacing: .09em;
-  text-transform: uppercase; line-height: 1.5; color: var(--text-secondary);
-}
-.upd__game { color: var(--accent); text-decoration: none; }
-.upd__game:hover, .upd__game:focus-visible { text-decoration: underline; }
-.upd--launch .upd__label { color: var(--accent); }
-.upd__text { margin: 0; font-size: 16px; line-height: 1.55; }
-.upd--quiet { padding: 10px 20px; background: transparent; box-shadow: none; border-style: dashed; }
-.upd--quiet .upd__head { margin-bottom: 2px; }
-.upd--quiet .upd__text { font-size: 14.5px; color: var(--text-secondary); }
-.upd__more { margin-top: 12px; font-size: 14.5px; }
-.upd__more summary { cursor: pointer; font-weight: 600; color: var(--text-secondary); padding: 4px 0; }
-.upd__more summary:hover { color: var(--text-primary); }
-.upd__more ul { margin: 0; padding-left: 20px; }
-.upd__more li { margin: 3px 0; overflow-wrap: anywhere; }
-.upd__more a { text-decoration: none; }
-.upd__more a:hover, .upd__more a:focus-visible { text-decoration: underline; color: var(--accent); }
-.upd__kind {
-  margin: 12px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .12em;
-  text-transform: uppercase; color: var(--accent);
-}
-.upd__counts { margin: 10px 0 0; font-size: 14px; color: var(--text-secondary); }
-
-.latest .upd { max-width: none; }
-.latest__list { display: grid; gap: 14px; }
-@media (min-width: 900px) { .latest__list { grid-template-columns: 1fr 1fr; } }
-.latest__list .upd { margin: 0; }
-
-/* ── the newest update, flagged above the hero's heading ─────────────────────
-   A sticker like the rest; it tilts with `rotate` so the press (a transform)
-   still lands. The dot pings until reduced motion stops it (base.css). */
-.hero__grid > :first-child { min-width: 0; } /* a long line ellipses instead of widening the column */
-.splash {
-  display: inline-flex; align-items: center; gap: 12px; max-width: min(100%, 580px);
-  margin: 0 0 30px; padding: 7px 14px 7px 7px; rotate: -1deg;
-  color: var(--text-primary); text-decoration: none; font-size: 15px; line-height: 1.35;
-}
-.splash__tag {
-  flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px;
-  background: var(--accent); color: var(--on-accent);
-  font-weight: 700; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase;
-}
-.splash__dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--on-accent); }
-.splash__dot::after {
-  content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--on-accent);
-  animation: splash-ping 1.8s var(--ease-standard) infinite;
-}
-@keyframes splash-ping { 70%, 100% { transform: scale(2.6); opacity: 0; } }
-.splash__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.splash__text b { color: var(--accent); font-weight: 700; margin-right: 4px; }
-.splash__go { flex: none; color: var(--accent); font-weight: 700; transition: translate var(--dur-press) ease; }
-.splash:hover .splash__go, .splash:focus-visible .splash__go { translate: 4px 0; }
-@media (max-width: 599px) {
-  .splash { align-items: flex-start; flex-wrap: wrap; row-gap: 9px; padding: 9px 12px; }
-  .splash__text { flex: 1 1 100%; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .splash__go { display: none; }
-}
-
-/* ── feedback, under the updates: posts to /_guard/feedback ── */
-.feedback { padding: clamp(48px, 8vh, 90px) 0; }
-.feedback__grid { display: grid; gap: 28px 56px; align-items: start; }
-@media (min-width: 900px) { .feedback__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
-.feedback .section-head { margin: 0; }
-.fb { display: grid; gap: 20px; padding: clamp(18px, 3vw, 28px); background: var(--surface-raised); }
-.fb[hidden] { display: none; }
-.fb__label { display: block; margin: 0 0 8px; padding: 0; font: 600 13px/1.3 var(--body); letter-spacing: .09em; text-transform: uppercase; color: var(--text-secondary); }
-.fb__opt { text-transform: none; letter-spacing: 0; font-weight: 500; }
-.fb__kinds { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.fb__kinds legend { flex: 1 1 100%; }
-.fb__kinds label { position: relative; cursor: pointer; }
-.fb__kinds input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.fb__kinds span {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px;
-  font: 600 14px/1 var(--body); color: var(--text-secondary);
-  background: var(--surface-base); border: var(--edge); box-shadow: var(--shadow-sm);
-  transition: color var(--dur-micro) var(--ease-standard), background-color var(--dur-micro) var(--ease-standard);
-}
-.fb__kinds label:hover span { color: var(--text-primary); }
-.fb__kinds input:checked + span { background: var(--accent); color: var(--on-accent); }
-.fb__kinds input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
-.fb__field { display: block; }
-.fb select, .fb textarea, .fb input[type=text] {
-  display: block; width: 100%; min-height: 46px; box-sizing: border-box;
-  font: 500 16px/1.4 var(--body); color: var(--text-primary);
-  padding: 11px 14px; background: var(--surface-base);
-  border: var(--edge); box-shadow: var(--shadow-sm); border-radius: 0;
-}
-.fb textarea { resize: vertical; min-height: 130px; }
-.fb textarea::placeholder { color: var(--text-secondary); opacity: 1; }
-.fb select:focus-visible, .fb textarea:focus-visible, .fb input[type=text]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.fb__trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.fb__send { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
-.fb__send .btn { margin: 0; }
-.fb__send .btn:disabled { opacity: .6; cursor: progress; }
-.fb__status { margin: 0; font-size: 15px; color: var(--text-secondary); }
-.fb__status--bad { color: var(--danger, #e0624f); }
