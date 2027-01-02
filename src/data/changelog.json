@@ -7,7 +7,8 @@
       "seen": [
         6262401418,
         6263540467,
-        7406150019
+        7406150019,
+        9024980038
       ],
       "updates": [
         {
@@ -74,6 +75,28 @@
           ],
           "summary": "The game now runs as a faithful translation of the original Blade Hymn, so movement and combat should feel closer to the desktop version. The page layout changed: the game fills the frame with a slim top strip for the speedrun clock, Speedruns, Keys, Credits and Fullscreen, and credits moved into their own panel.",
           "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 9024980038,
+          "at": "2027-01-02T13:54:43Z",
+          "sha": "6c32fee5c060096e01034336181ecb5fdf4c9757",
+          "counts": {
+            "new": 0,
+            "fixed": 1,
+            "improved": 0,
+            "other": 0,
+            "hidden": 0
+          },
+          "commits": [
+            {
+              "sha": "6c32fee5c060096e01034336181ecb5fdf4c9757",
+              "kind": "fixed",
+              "text": "Say two bosses, not three (#1)"
+            }
+          ],
+          "summary": "Behind-the-scenes fixes and tidying.",
+          "playerFacing": false,
           "model": "claude-haiku-5-5"
         }
       ]
@@ -1116,7 +1139,8 @@
         5377768785,
         5377863379,
         5385199772,
-        5385399223
+        5385399223,
+        9024983407
       ],
       "updates": [
         {
@@ -1214,6 +1238,22 @@
           "commits": [],
           "summary": "Behind-the-scenes fixes and tidying.",
           "playerFacing": false,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 9024983407,
+          "at": "2027-01-02T13:54:59Z",
+          "sha": "0e790cfa7d4beebb3c2e30d05cd755680b21c2fd",
+          "counts": {
+            "new": 0,
+            "fixed": 1,
+            "improved": 0,
+            "other": 0,
+            "hidden": 0
+          },
+          "commits": [],
+          "summary": "The game no longer claims it works offline, so the page text now matches how the game actually runs.",
+          "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
       ]
@@ -2931,7 +2971,8 @@
         7167258625,
         7384779561,
         7405894564,
-        7406402268
+        7406402268,
+        9024977643
       ],
       "updates": [
         {
@@ -4437,6 +4478,28 @@
           ],
           "summary": "The title screen menus were rebuilt with opaque wooden panels sized to their content, a navy page backdrop, and retuned colours for better contrast. The trophy store now opens from the title screen instead of returning to the title, and the legends screen has been rearranged so its artifacts and heroes fit on the field.",
           "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 9024977643,
+          "at": "2027-01-02T13:54:31Z",
+          "sha": "2c4927ee208a2e5c7e22cb39575058541721ae63",
+          "counts": {
+            "new": 0,
+            "fixed": 1,
+            "improved": 0,
+            "other": 0,
+            "hidden": 0
+          },
+          "commits": [
+            {
+              "sha": "2c4927ee208a2e5c7e22cb39575058541721ae63",
+              "kind": "fixed",
+              "text": "Correct the mode count and drop the offline claim (#1)"
+            }
+          ],
+          "summary": "Behind-the-scenes fixes and tidying.",
+          "playerFacing": false,
           "model": "claude-haiku-5-5"
         }
       ]
@@ -8199,7 +8262,8 @@
         7414546065,
         7428221728,
         7730566641,
-        7738523598
+        7738523598,
+        9024975532
       ],
       "updates": [
         {
@@ -8662,6 +8726,28 @@
             }
           ],
           "summary": "Targeted abilities now complete when cast on a chosen target. Tower branches and boss combat have been fixed so they work as intended.",
+          "playerFacing": true,
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "id": 9024975532,
+          "at": "2027-01-02T13:54:21Z",
+          "sha": "ad1ae8c7bc35875c3208f74c97295f1b6c977456",
+          "counts": {
+            "new": 0,
+            "fixed": 1,
+            "improved": 0,
+            "other": 0,
+            "hidden": 0
+          },
+          "commits": [
+            {
+              "sha": "ad1ae8c7bc35875c3208f74c97295f1b6c977456",
+              "kind": "fixed",
+              "text": "Make the pet Release button readable (#1)"
+            }
+          ],
+          "summary": "The Release button on the pet screen is now easier to read.",
           "playerFacing": true,
           "model": "claude-haiku-5-5"
         }
