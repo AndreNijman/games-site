@@ -574,6 +574,9 @@ async function handleGuardRoute(request, env, url) {
     return Response.json({ games: await netHealth(env.DB) }, { headers: { "Cache-Control": "no-store" } });
   }
 
+  // Before identify: the caller is a server, not a device to keep a record of.
+  if (url.pathname === "/_guard/feedback/sync") return feedbackSync(request, env, url);
+
   const identity = await identify(request, env, url.hostname);
   if (identity.blocked) {
     if (url.pathname === "/_guard/status") {
@@ -1541,6 +1544,35 @@ async function feedbackSubmit(request, env, url, identity) {
     "INSERT INTO feedback (kind, game, message, contact, account_id, device_id) VALUES (?, ?, ?, ?, ?, ?)",
   ).bind(kind, game, message, contact, identity.account ? identity.account.id : null, identity.deviceId).run();
   return withCookies(Response.json({ ok: true }, { headers }), identity.cookies);
+}
+
+// For the server that turns feedback into tasks: GET gives the open messages,
+// oldest first, and POST { done: [ids] } marks some as done. Who sent a message
+// (account, device, contact) stays here. Without the secret it doesn't exist.
+const FEEDBACK_SYNC_ROWS = 200;
+
+async function feedbackSync(request, env, url) {
+  const headers = { "Cache-Control": "no-store" };
+  const secret = String(env.FEEDBACK_SYNC_TOKEN || "");
+  if (url.hostname !== HUB_HOST || secret.length < 32) return new Response("Not found", { status: 404, headers });
+  if (!timingSafeEqual(request.headers.get("Authorization") || "", `Bearer ${secret}`)) return new Response("Unauthorized", { status: 401, headers });
+  if (request.method === "GET") {
+    const rows = (await env.DB.prepare(`
+      SELECT id, kind, game, message, created_at FROM feedback
+      WHERE done_at IS NULL ORDER BY id LIMIT ${FEEDBACK_SYNC_ROWS + 1}
+    `).all()).results || [];
+    return Response.json({ open: rows.slice(0, FEEDBACK_SYNC_ROWS), more: rows.length > FEEDBACK_SYNC_ROWS }, { headers });
+  }
+  if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers });
+  const body = await request.json().catch(() => null);
+  const ids = body?.done;
+  if (!Array.isArray(ids) || ids.length > 100 || !ids.every((id) => Number.isSafeInteger(id) && id > 0)) {
+    return Response.json({ error: "done is a list of up to 100 ids" }, { status: 400, headers });
+  }
+  if (ids.length) {
+    await env.DB.batch(ids.map((id) => env.DB.prepare("UPDATE feedback SET done_at = CURRENT_TIMESTAMP WHERE id = ? AND done_at IS NULL").bind(id)));
+  }
+  return Response.json({ ok: true }, { headers });
 }
 
 const FEEDBACK_LABELS = { idea: "Game idea", feedback: "Feedback", change: "Change request", bug: "Bug" };
