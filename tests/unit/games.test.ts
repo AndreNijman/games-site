@@ -7,7 +7,7 @@ import { orderGames } from "../../src/data/order";
 
 // The Worker's own table, read out of worker/index.js without running the
 // Worker: the object literal between `const GAMES = {` and the next `};`.
-function workerGames(): Record<string, { name: string; image: string; credit?: string }> {
+function workerGames(): Record<string, { name: string; description: string; genre: string[]; image: string; imageWidth: number; imageHeight: number; credit?: string }> {
   const src = readFileSync("worker/index.js", "utf8");
   const start = src.indexOf("const GAMES = {");
   const end = src.indexOf("\n};\n", start);
@@ -39,12 +39,17 @@ describe("the hub and the Worker agree", () => {
   it("every game on the hub is framed by the Worker, or known not to be", () => {
     for (const g of GAMES) if (!OUTSIDE_WORKER.has(g.host)) expect(worker[g.host], g.host).toBeDefined();
   });
-  it("on names, screenshots and credits", () => {
+  it("on names, descriptions, kinds, screenshots and credits", () => {
     for (const g of GAMES) {
       const w = worker[g.host];
       if (!w) continue;
       expect(g.name, g.host).toBe(w.name);
+      expect(g.description, g.host).toBe(w.description);
+      expect(g.genre, g.host).toEqual(w.genre);
       expect(g.image, g.host).toBe(w.image);
+      // a PNG keeps its width and height at fixed places in its header
+      const png = readFileSync(`public/${w.image}`);
+      expect([w.imageWidth, w.imageHeight], g.host).toEqual([png.readUInt32BE(16), png.readUInt32BE(20)]);
       expect(g.credit, g.host).toBe(w.credit);
     }
   });
