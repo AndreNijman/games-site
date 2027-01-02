@@ -1,6 +1,6 @@
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import { NET_GAMES, netHealth, netPlayers, netRecent, netSince, netSummary, storeNetLog } from "./netlog.js";
-import { cleanBeat, liveDevices } from "./live.js";
+import { cleanBeat, liveDevices, livePeople } from "./live.js";
 import { isProtectedAccount, isProtectedAccountId, isProtectedDevice, isProtectedVisit } from "./protected.js";
 import { cleanDevName, signDevPass } from "../shared/net/netdev.js";
 
@@ -2297,20 +2297,15 @@ function liveFor(seconds) {
   return `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`;
 }
 
-function liveCount(devices, status) {
-  return devices.filter((d) => d.status === status).length;
-}
-
 function liveHeadline(devices) {
   if (!devices) return "Players";
-  const n = liveCount(devices, "playing");
+  const n = livePeople(devices).playing;
   return n ? `${n} ${n === 1 ? "person is" : "people are"} playing right now` : "Nobody's playing right now";
 }
 
 function liveRest(devices) {
-  const idle = liveCount(devices, "idle");
-  const hidden = liveCount(devices, "background");
-  const parts = [idle && `${idle} more ${idle === 1 ? "has" : "have"} a game open but ${idle === 1 ? "isn't" : "aren't"} touching it`,
+  const { playing, idle, background: hidden } = livePeople(devices);
+  const parts = [idle && `${idle}${playing ? " more" : ""} ${idle === 1 ? "has" : "have"} a game open but ${idle === 1 ? "isn't" : "aren't"} touching it`,
     hidden && `${hidden} ${hidden === 1 ? "has" : "have"} one in a background tab`].filter(Boolean);
   return parts.length ? `${parts.join(", and ")}.` : "";
 }
@@ -2448,14 +2443,16 @@ async function lagAdminPage(env, url, email) {
       <td>${escapeHtml(formatAdminTime(log.at.replace("T", " ").replace(/\.\d+Z$/, "")))}<small>${escapeHtml(log.game)}${log.code ? `, ${escapeHtml(log.code)}` : ""}</small></td>
       <td>${escapeHtml([log.mode, log.outcome].filter(Boolean).join(", ")) || "Not reported"}<small>${Math.round(log.runTime)} s${server}</small></td>
       <td><ul class="plain">${seats}</ul></td>
-      <td>${log.lag.length ? `<span class="bad">${log.lag.map(escapeHtml).join("<br>")}</span>` : `<span class="muted">Fine</span>`}</td>
+      <td data-l="Lag">${log.lag.length ? `<span class="bad">${log.lag.map(escapeHtml).join("<br>")}</span>` : `<span class="muted">Fine</span>`}</td>
     </tr>`;
   }).join("");
-  // one person can be in the list once for each game
+  // Names are all there is to go on, so one name in two games is one player.
   const laggyPlayers = new Set(players.filter((p) => p.laggy).map((p) => p.name)).size;
+  const logged = summary.reduce((n, row) => n + row.games, 0);
+  const capped = month.length < logged ? ` There were ${logged.toLocaleString("en-AU")} matches in that time, and the count of players covers the newest ${month.length.toLocaleString("en-AU")}.` : "";
   return shell("Lag", adminFrame("lag", email, `
     <h1>${player ? `Matches with ${escapeHtml(player)}` : laggyPlayers ? `${laggyPlayers} ${laggyPlayers === 1 ? "player" : "players"} lagged in the last 30 days` : "Nobody lagged in the last 30 days"}</h1>
-    <p class="lead">A match counts as laggy if someone's ping p95 is over 200 ms, their input gaps p95 are over 150 ms, they drop under 40 fps or reconnect, or if the server falls behind. Ping is the median, 95th percentile and worst, measured by each player's game against its relay.</p>
+    <p class="lead">A match counts as laggy if someone's ping p95 is over 200 ms, their input gaps p95 are over 150 ms, they drop under 40 fps or reconnect, or if the server falls behind. Ping is the median, 95th percentile and worst, measured by each player's game against its relay.${capped}</p>
     <nav class="tabs" aria-label="Games">${tabs}</nav>
     ${player ? "" : `<section class="block" id="players"><h2>Players</h2>
     ${playerRows ? `<table class="wide"><thead><tr><th>Player</th><th>Matches</th><th>Laggy</th><th>Ping (p95)</th><th>Frame rate</th><th>Last played</th></tr></thead><tbody>${playerRows}</tbody></table>` : `<p class="empty">No players logged${game ? ` for ${escapeHtml(game)}` : ""}.</p>`}</section>`}
@@ -2581,7 +2578,7 @@ function deviceRow(device) {
     <td><strong>${escapeHtml(device.label || "No label")}</strong>${device.banned_at ? `<small class="bad">Banned${device.ban_reason ? `: ${escapeHtml(device.ban_reason)}` : ""}</small>` : ""}<small title="${escapeHtml(device.id)}">${source}, #${escapeHtml(String(device.id || "").slice(0, 8))}</small>${crawler}</td>
     <td>${cell(identity, "Not reported yet")}${agent}</td>
     <td>${cell(network, "Unknown")}</td>
-    <td>${escapeHtml(String(device.last_game || "").replace(".andrenijman.com", "")) || "Nothing yet"}<small>${escapeHtml(formatAdminTime(device.last_seen_at))}</small><small>First seen ${escapeHtml(formatAdminTime(device.first_seen_at))}</small>${referrerLine(device)}</td>
+    <td data-l="Last played"><span>${escapeHtml(String(device.last_game || "").replace(".andrenijman.com", "")) || "Nothing yet"}</span><small>${escapeHtml(formatAdminTime(device.last_seen_at))}</small><small>First seen ${escapeHtml(formatAdminTime(device.first_seen_at))}</small>${referrerLine(device)}</td>
     <td><details class="manage"><summary>Label or ban</summary><form method="post"><input type="hidden" name="id" value="${escapeHtml(device.id)}"><label>Label<input name="device_label" value="${escapeHtml(device.label || "")}" required minlength="2" maxlength="80"></label><button name="action" value="label-device">Save label</button></form>${isProtectedAccount(device.username) && !device.banned_at ? "" : `<form method="post"><input type="hidden" name="id" value="${escapeHtml(device.id)}"><label>Reason<input name="reason" maxlength="200" placeholder="Optional"></label><button class="danger" name="action" value="${device.banned_at ? "unban-device" : "ban-device"}">${device.banned_at ? "Unban" : "Ban"}</button></form>`}</details></td>
   </tr>`;
 }

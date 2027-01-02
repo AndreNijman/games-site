@@ -89,7 +89,8 @@ describe("the gallery", () => {
     expect(new Set(GAMES.map((g) => g.host)).size).toBe(GAMES.length);
   });
   it("says what each game is in a sentence, not a list of features", () => {
-    for (const g of GAMES) {
+    // a game from the platform is described in its author's own words
+    for (const g of GAMES.filter((g) => !g.image.startsWith("community-"))) {
       expect(g.meta, g.host).toMatch(/[.!]$/);
       expect(g.meta, g.host).not.toContain(" · ");
       expect(g.meta.length, g.host).toBeLessThanOrEqual(140);
