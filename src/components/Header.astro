@@ -23,3 +23,7 @@ const { here } = Astro.props;
     </span>
   </nav>
 </header>
+<script>
+  // Safari on a phone shows :active only on a page that listens for touches.
+  document.addEventListener("touchstart", () => {}, { passive: true });
+</script>
