@@ -19,9 +19,8 @@ main:focus { outline: none; }
 @media (max-width: 759px) { .hubtop nav, .account { gap: 0 20px; } }
 
 /* ── the sentence at the top of each page ─────────────────── */
-.intro { padding: clamp(30px, 4vw, 60px) var(--gutter) clamp(26px, 3vw, 44px); }
-.intro h1 { max-width: 15em; }
-.intro p { margin: 14px 0 0; max-width: 36em; font-size: 20px; line-height: 1.45; }
+.intro { padding: clamp(18px, 2.4vw, 36px) var(--gutter) clamp(22px, 2.4vw, 34px); }
+.intro p { margin: 0; max-width: 36em; font-size: 20px; line-height: 1.45; }
 
 /* ── search and sort: shown once the script is running ────── */
 .field {

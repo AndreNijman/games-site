@@ -89,9 +89,9 @@ const site = {
 
   <main id="main" tabindex="-1">
     <div class="intro">
-      <h1>These are games I've made, and a few by other people.</h1>
+      <h1 class="visually-hidden">Games</h1>
       <p>
-        All {ORDERED.length} are free and run in your browser. The newest is <a href={gameUrl(NEWEST)}>{NEWEST.name}</a>{LAST && <>, and the last one to get an update was <a class="intro__update" href={`/updates#u-${LAST.id}`}>{LAST.log.game.name}</a></>}.
+        All {ORDERED.length} games are free and run in your browser. The newest is <a href={gameUrl(NEWEST)}>{NEWEST.name}</a>{LAST && <>, and the last one to get an update was <a class="intro__update" href={`/updates#u-${LAST.id}`}>{LAST.log.game.name}</a></>}.
       </p>
     </div>
 
