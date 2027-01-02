@@ -3,18 +3,15 @@
   Cross-host submission. Every hostname below is a subdomain of andrenijman.com
   under the same ownership, which is what makes listing them in one sitemap
   valid; Search Console additionally requires each host to be verified there.
-  Listing them here gives crawlers a single entry point to all eleven games
-  rather than relying on them following links from the hub, which is how
-  Baiduspider reached OVERPOP while the rest went undiscovered.
-
-  All twelve hosts declare their own sitemap in their own robots.txt: nine
-  serve that file from their own repository, and the Worker generates it for the
-  three that had none.
+  Listing them here gives crawlers a single entry point to the games rather
+  than relying on them following links from the hub. Games that are mirrors of
+  somebody else's site (Krillion, Footbauction, Minellion) and the unofficial
+  OpenFront server are left out.
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://games.andrenijman.com/</loc>
-    <lastmod>2026-09-29</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -187,6 +184,11 @@
   </url>
   <url>
     <loc>https://casino.andrenijman.com/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://windbags.andrenijman.com/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
