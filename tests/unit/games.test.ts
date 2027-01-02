@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GAMES, artFile, artPath, newestGame, type Game } from "../../src/data/games";
 import community from "../../src/data/community.json";
-import { holes, layout, orderGames } from "../../src/data/order";
+import { orderGames } from "../../src/data/order";
 
 // The Worker's own table, read out of worker/index.js without running the
 // Worker: the object literal between `const GAMES = {` and the next `};`.
@@ -88,6 +88,14 @@ describe("the gallery", () => {
   it("has no game twice", () => {
     expect(new Set(GAMES.map((g) => g.host)).size).toBe(GAMES.length);
   });
+  it("says what each game is in a sentence, not a list of features", () => {
+    // a game from the platform is described in its author's own words
+    for (const g of GAMES.filter((g) => !g.image.startsWith("community-"))) {
+      expect(g.meta, g.host).toMatch(/[.!]$/);
+      expect(g.meta, g.host).not.toContain(" · ");
+      expect(g.meta.length, g.host).toBeLessThanOrEqual(140);
+    }
+  });
   it("dates every game, none in the future", () => {
     for (const g of GAMES) {
       expect(g.added, g.host).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -115,28 +123,6 @@ describe("the order", () => {
       const out = hosts(orderGames(GAMES, ranked));
       expect(out.length).toBe(GAMES.length);
       expect(new Set(out)).toEqual(new Set(hosts(GAMES)));
-    }
-  });
-});
-
-describe("the gallery layout", () => {
-  it("counts holes the way sparse grid placement leaves them", () => {
-    expect(holes(["all", undefined, undefined, undefined, undefined], 3)).toBe(0);
-    expect(holes(["all", undefined, undefined], 3)).toBe(2);
-    expect(holes([undefined, undefined, "lg", undefined], 3)).toBe(1); // lg cannot start in column 3
-    expect(holes(["all", undefined], 2)).toBe(1);
-  });
-  it("fills every row at two and at three columns for any order and size", () => {
-    const shuffled = [...GAMES].reverse();
-    // a hub smaller than six cards may have no full layout; it never will be
-    for (let n = 6; n <= GAMES.length; n++) {
-      for (const games of [GAMES.slice(0, n), shuffled.slice(0, n)]) {
-        const w = layout(games).map((g) => g.wide);
-        expect(holes(w, 2), `${n} at two`).toBe(0);
-        expect(holes(w, 3), `${n} at three`).toBe(0);
-        expect(w[0]).toBe("all");
-        expect(w[1]).toBeUndefined(); // the second card sits beside the first
-      }
     }
   });
 });

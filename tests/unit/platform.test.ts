@@ -98,6 +98,7 @@ describe("game.yaml", () => {
     expect(read("", true).game.build).toEqual({ install: "npm ci", checks: [], command: "npm run build", output: "dist" });
     expect(read().game.publish).toBe(true);
     expect(read().game.alt.length).toBeGreaterThan(20);
+    expect(read().game.meta).toBe("An arcade game.");
   });
   it("lists every problem", () => {
     const { problems } = lib.readGame("name: Pong\ncolour: red\n", { hasPackageJson: false });

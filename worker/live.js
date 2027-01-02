@@ -107,3 +107,21 @@ export function liveDevices(tabs) {
   return [...devices.values()].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]
     || Math.min(...a.tabs.map((t) => t.since)) - Math.min(...b.tabs.map((t) => t.since)));
 }
+
+/**
+ * How many people are playing, idle or in the background. Devices signed in to
+ * one account are one person, counted once as the most active of them. `info`
+ * is the device's row from D1, when there is one.
+ */
+export function livePeople(devices) {
+  const order = ["playing", "idle", "background"];
+  const people = new Map();
+  for (const d of devices) {
+    const who = d.info?.username ? `account ${d.info.username}` : `device ${d.device}`;
+    const before = people.get(who);
+    if (!before || order.indexOf(d.status) < order.indexOf(before)) people.set(who, d.status);
+  }
+  const counts = { playing: 0, idle: 0, background: 0 };
+  for (const status of people.values()) counts[status]++;
+  return counts;
+}

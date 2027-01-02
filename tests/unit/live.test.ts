@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIVE_HIDDEN_MS, LIVE_VISIBLE_MS, LiveTabs, cleanBeat, liveDevices } from "../../worker/live.js";
+import { LIVE_HIDDEN_MS, LIVE_VISIBLE_MS, LiveTabs, cleanBeat, liveDevices, livePeople } from "../../worker/live.js";
 
 const beat = (over: Record<string, unknown> = {}) => ({
   device: "d1", host: "topout.andrenijman.com", tab: "abcd1234", path: "/", idle: 0, state: "on",
@@ -7,6 +7,13 @@ const beat = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("live now", () => {
+  it("counts a person once however many devices they have open", () => {
+    const on = (device: string, status: string, username?: string) => ({ device, status, info: username ? { username } : null });
+    expect(livePeople([on("a", "idle", "moss"), on("b", "playing", "moss"), on("c", "playing"), on("d", "background"), on("e", "idle", "pip")]))
+      .toEqual({ playing: 2, idle: 1, background: 1 });
+    expect(livePeople([])).toEqual({ playing: 0, idle: 0, background: 0 });
+  });
+
   it("accepts only well-formed reports", () => {
     expect(cleanBeat({ tab: "abcd1234", path: "/play", idle: 12.4, state: "hidden" }))
       .toEqual({ tab: "abcd1234", path: "/play", idle: 12, state: "hidden", player: "", room: "" });

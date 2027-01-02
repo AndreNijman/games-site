@@ -8,7 +8,6 @@
 // stay a plain element the rewriter can find, and nothing here may assume it
 // is first.
 import "../styles/base.css";
-import "../styles/kit.css";
 import "../styles/hub.css";
 
 interface Props {
@@ -29,12 +28,11 @@ const url = ORIGIN + path;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#121315" />
+    <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
     <slot name="head" />
     {ads && <script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9868351013932229" crossorigin="anonymous"></script>}
   </head>

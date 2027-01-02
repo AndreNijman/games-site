@@ -58,21 +58,6 @@ test("every game has its card and every picture loads", async ({ page }) => {
   const hrefs = await cards.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
   expect([...hrefs].sort()).toEqual(GAMES.map((g) => `https://${g.host}/`).sort());
   for (const g of GAMES) await expect(page.locator(`#games .game[href="https://${g.host}/"] h3`)).toHaveText(g.name);
-  // no row left open at three columns or at two
-  for (const width of [1280, 800]) {
-    await page.setViewportSize({ width, height: 900 });
-    const open = await page.locator("#games .games").evaluate((grid) => {
-      const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
-      const rows = new Map<number, number>();
-      for (const card of grid.children) {
-        const r = card.getBoundingClientRect();
-        rows.set(Math.round(r.top), (rows.get(Math.round(r.top)) ?? 0) + r.width);
-      }
-      const full = grid.getBoundingClientRect().width;
-      return [...rows.values()].filter((w) => w < full * 0.9).length + (cols > 0 ? 0 : 1);
-    });
-    expect(open, `open rows at ${width}`).toBe(0);
-  }
   // every file exists and decodes: load the lazy ones now rather than scroll for them
   await page.evaluate(() => document.querySelectorAll<HTMLImageElement>("img[loading=lazy]").forEach((i) => { i.loading = "eager"; }));
   await expect.poll(() => page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
@@ -88,19 +73,11 @@ test("games.json lists the cards in the hub's order, for andrenijman.com", async
   for (const g of feed.games) expect((await request.get(g.art)).ok(), g.art).toBe(true);
 });
 
-// Rows left open in the grid at the current width: visible cards only.
-const openRows = (page: Page) => page.locator("#games .games").evaluate((grid) => {
-  const rows = new Map<number, number>();
-  for (const card of grid.children) {
-    if ((card as HTMLElement).hidden) continue;
-    const r = card.getBoundingClientRect();
-    rows.set(Math.round(r.top), (rows.get(Math.round(r.top)) ?? 0) + r.width);
-  }
-  const full = grid.getBoundingClientRect().width;
-  return [...rows.values()].filter((w) => w < full * 0.9).length;
-});
+// The first visible card is the large one: twice as wide as the next.
+const firstIsLarge = (page: Page) => page.locator("#games .game:not([hidden])").evaluateAll((els) =>
+  els[0].getBoundingClientRect().width > els[1].getBoundingClientRect().width * 1.9);
 
-test("the games can be sorted and searched, and Popular puts them back", async ({ page }) => {
+test("the games can be sorted and searched, and Most played puts them back", async ({ page }) => {
   await asTheWorker(page, null);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
@@ -108,24 +85,23 @@ test("the games can be sorted and searched, and Popular puts them back", async (
   const visible = page.locator("#games .game:not([hidden])");
   const hrefs = () => cards.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
   const built = await hrefs();
-  const classes = () => cards.evaluateAll((els) => els.map((e) => [...e.classList].sort().join(" ")));
-  const builtClasses = await classes();
+  expect(await firstIsLarge(page)).toBe(true);
 
   await page.getByRole("button", { name: "A–Z" }).click();
   await expect(page.getByRole("button", { name: "A–Z" })).toHaveAttribute("aria-pressed", "true");
   const names = await visible.locator("h3").allTextContents();
   expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base", numeric: true })));
   expect(names.length).toBe(GAMES.length);
-  expect(await openRows(page)).toBe(0);
+  expect(await firstIsLarge(page)).toBe(true);
 
   // newest update first, the games without one after
   await page.getByRole("button", { name: "Updated", exact: true }).click();
   const updated = await visible.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.updated ?? ""));
   expect(updated.filter(Boolean).length).toBeGreaterThan(0);
   expect(updated).toEqual([...updated].sort((a, b) => b.localeCompare(a)));
-  expect(await openRows(page)).toBe(0);
+  expect(await firstIsLarge(page)).toBe(true);
 
-  await page.getByRole("button", { name: "Genre" }).click();
+  await page.getByRole("button", { name: "Kind" }).click();
   const genres = await visible.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.genre!));
   expect(genres).toEqual([...genres].sort((a, b) => a.localeCompare(b, "en")));
 
@@ -150,9 +126,9 @@ test("the games can be sorted and searched, and Popular puts them back", async (
   await expect(search).toHaveValue("");
   await expect(visible).toHaveCount(GAMES.length);
 
-  await page.getByRole("button", { name: "Popular" }).click();
+  await page.getByRole("button", { name: "Most played" }).click();
   expect(await hrefs()).toEqual(built);
-  expect(await classes()).toEqual(builtClasses);
+  expect(await firstIsLarge(page)).toBe(true);
 });
 
 test("the updates pages load clean, fit a phone and pass axe", async ({ page }) => {
@@ -178,15 +154,12 @@ test("the hub's latest updates lead to every update", async ({ page }) => {
   await asTheWorker(page, null);
   await page.goto("/");
   await expect(page.locator("#updates .upd")).toHaveCount(4);
-  // the splash above the hero's heading is the newest of those four
-  const first = await page.locator("#updates .upd").first().getAttribute("id");
-  await expect(page.locator(".splash")).toHaveAttribute("href", `/updates#${first}`);
-  // and the hero reel has a slide for its game, unless an earlier slide already shows it
-  const game = await page.locator(".splash b").textContent();
-  const caps = await page.locator(".reel__slide .hero__cap").allTextContents();
-  expect(caps.some((c) => c.endsWith(` · ${game}`))).toBe(true);
-  expect(caps.filter((c) => c.startsWith("Just updated")).length).toBeLessThanOrEqual(1);
+  // the update named in the sentence at the top is the newest of those four
+  const first = page.locator("#updates .upd").first();
+  const named = page.locator(".intro__update");
+  await expect(named).toHaveAttribute("href", `/updates#${await first.getAttribute("id")}`);
+  await expect(named).toHaveText((await first.locator(".upd__game").textContent())!);
   await page.locator('#updates a[href="/updates"]').click();
   await expect(page).toHaveURL(/\/updates$/);
-  await expect(page.locator("h1")).toContainText("Every update");
+  await expect(page.locator("h1")).toHaveText("Every update to every game");
 });
