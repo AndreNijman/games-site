@@ -163,3 +163,31 @@ test("the hub's latest updates lead to every update", async ({ page }) => {
   await expect(page).toHaveURL(/\/updates$/);
   await expect(page.locator("h1")).toHaveText("Every update to every game");
 });
+
+test("pointing at a link, a game or the sort order draws its line in", async ({ page }) => {
+  await asTheWorker(page, null);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const line = (selector: string) => page.locator(selector).first().evaluate((e) => getComputedStyle(e).backgroundSize);
+  for (const [point, drawn] of [
+    ['.hubtop nav a[href="/updates"]', '.hubtop nav a[href="/updates"]'],
+    ["#games .game", "#games .game h3"],
+    [".intro__update", ".intro__update"],
+  ]) {
+    expect(await line(drawn), drawn).toBe("0px 2px");
+    await page.locator(point).first().hover();
+    await expect.poll(() => line(drawn), drawn).toBe("100% 2px");
+  }
+  await page.getByRole("button", { name: "A–Z" }).click();
+  await expect.poll(() => line('.finder__sort button[aria-pressed="true"]')).toBe("100% 2px");
+  await expect.poll(() => line('.finder__sort button[aria-pressed="false"]')).toBe("0px 2px");
+
+  // the picture grows inside its own edges
+  const picture = page.locator("#games .game img").first();
+  await page.locator("#games .game").first().hover();
+  await expect.poll(() => picture.evaluate((e) => getComputedStyle(e).scale)).toBe("1.04");
+
+  // nothing moves for someone who asked for less motion
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await picture.evaluate((e) => getComputedStyle(e).transitionProperty)).toBe("none");
+});

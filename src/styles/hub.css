@@ -7,13 +7,20 @@
 }
 main:focus { outline: none; }
 .link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--peach); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.link:hover { text-decoration-thickness: 2px; }
+
+/* ── the line that draws in under a link (base.css), for the hub's own pieces:
+ *    its buttons, the name on a game's card, and the sort order in use ─────── */
+.link, .hubtop button, .finder__sort button, .game h3 { --under: min(.95em + 3px, 100%); background: linear-gradient(var(--peach), var(--peach)) 100% var(--under) / 0 2px no-repeat content-box; transition: background-size 340ms var(--soft), color 200ms; }
+.upd__more a { --under: min(.95em + 3px, 100%); }
+.hubtop nav a, .hubtop button, .upd__head a, .log-games a { --under: calc(.5lh + .35em + 3px); }
+@media (hover: hover) { .link:hover, .hubtop button:hover, .game:hover h3 { background-size: 100% 2px; background-position-x: 0; } }
+@media (hover: none) { .link:active, .hubtop button:active, .game:active h3 { background-size: 100% 2px; background-position-x: 0; } }
+.link:focus-visible, .hubtop button:focus-visible, .game:focus-visible h3, .finder__sort button[aria-pressed="true"] { background-size: 100% 2px; background-position-x: 0; }
 
 /* ── the header: every link stays out on a phone, there are only four ── */
 .hubtop { flex-wrap: wrap; }
 .hubtop nav, .account { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 26px; }
 .hubtop nav a, .hubtop button { padding: 8px 0; }
-.hubtop button:hover { text-decoration: underline; text-decoration-color: var(--peach); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .account { color: var(--second); overflow-wrap: anywhere; }
 .account form { margin: 0; } .account button { color: var(--ink); }
 @media (max-width: 759px) { .hubtop nav, .account { gap: 0 20px; } }
@@ -26,27 +33,32 @@ main:focus { outline: none; }
 .field {
   width: 100%; min-height: 46px; padding: 10px 12px; font: inherit; font-size: 17px; color: var(--ink);
   background: var(--page); border: 1px solid #7a7a7a; border-radius: 0; appearance: none;
+  transition: border-color 200ms;
 }
+.field:hover { border-color: var(--second); }
 .field::placeholder { color: var(--second); opacity: 1; }
 .field:focus-visible { outline-offset: 0; }
 select.field { background: var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a3a3a3' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; padding-right: 38px; }
 .finder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 30px; padding: 0 var(--gutter); margin-bottom: 22px; }
 .finder .field { flex: 1 1 240px; max-width: 380px; }
 .finder__sort { display: flex; flex-wrap: wrap; gap: 0 22px; }
-.finder__sort button { min-height: 44px; color: var(--second); }
+.finder__sort button { --under: calc(50% + .35em + 7px); min-height: 44px; color: var(--second); }
 .finder__sort button:hover { color: var(--ink); }
-.finder__sort button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--peach); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.finder__sort button[aria-pressed="true"] { color: var(--ink); }
 .finder__count { margin: 0 0 0 auto; color: var(--second); font-size: 16px; }
 @media (max-width: 759px) { .finder .field { flex-basis: 100%; max-width: none; } }
 
 /* ── the games: the pictures touch and run to both edges ──── */
 .games { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 4px; }
-.game { display: block; min-width: 0; text-decoration: none; font-size: 16px; line-height: 1.4; color: var(--second); }
+.game { display: block; min-width: 0; text-decoration: none; background: none; font-size: 16px; line-height: 1.4; color: var(--second); }
 .game img { width: 100%; aspect-ratio: 40 / 21; object-fit: cover; }
+/* the picture moves closer inside its own edges, or gives a little under a finger */
+.game img, .split__art img { clip-path: inset(0); transition: scale 520ms var(--soft), clip-path 520ms var(--soft); }
+@media (hover: hover) { :is(.game, a.split__art):hover img { scale: 1.04; clip-path: inset(1.923%); } }
+@media (hover: none) { .game img, .split__art img { transition: scale 260ms var(--soft); } :is(.game, a.split__art):active img { scale: .975; } }
 .game__body { padding: 10px 14px 0; overflow-wrap: anywhere; }
 .game h3, .game i { display: inline; font-size: inherit; line-height: inherit; letter-spacing: 0; font-style: normal; }
-.game h3 { text-decoration-color: var(--peach); text-underline-offset: 3px; text-decoration-thickness: 2px; margin-right: 3px; }
-.game:hover h3 { text-decoration-line: underline; }
+.game h3 { margin-right: 3px; }
 .game p { margin: 2px 0 0; max-width: 34em; }
 .game__credit { color: var(--text); }
 .games:not(:has(.game--first)) .game:first-child, .game--first { grid-column: 1 / -1; }
@@ -67,11 +79,11 @@ select.field { background: var(--page) url("data:image/svg+xml,%3Csvg xmlns='htt
 .split--game { padding-top: clamp(30px, 4vw, 60px); align-items: end; }
 .split--game h1 { margin-bottom: 14px; overflow-wrap: anywhere; }
 @media (min-width: 900px) { .split--game { grid-template-columns: 1fr 1.4fr; } .split__art { margin-right: calc(var(--gutter) * -1); } }
-.split__art img { width: 100%; }
+.split__art { background: none; } .split__art img { width: 100%; }
 
 /* ── updates ──────────────────────────────────────────────── */
 .log-games { columns: 2; column-gap: 30px; margin: 0; padding: 0 var(--gutter); list-style: none; font-size: 16px; color: var(--second); }
-.log-games a { display: inline-block; padding: 5px 0; text-decoration-color: transparent; } .log-games a:hover { text-decoration-color: var(--peach); }
+.log-games a { display: inline-block; padding: 5px 0; text-decoration-color: transparent; }
 @media (min-width: 760px) { .log-games { columns: 4; } }
 @media (min-width: 1200px) { .log-games { columns: 5; } }
 .upd { max-width: 44em; scroll-margin-top: 20px; }
@@ -85,7 +97,8 @@ select.field { background: var(--page) url("data:image/svg+xml,%3Csvg xmlns='htt
 .upd__more summary { width: max-content; cursor: pointer; padding: 4px 0; } .upd__more summary:hover { color: var(--ink); }
 .upd__kind { margin: 10px 0 2px; color: var(--text); }
 .upd__more ul { margin: 0; padding-left: 20px; } .upd__more li { margin: 3px 0; overflow-wrap: anywhere; }
-.upd__more a { color: inherit; text-decoration-color: transparent; } .upd__more a:hover { text-decoration-color: var(--peach); }
+.upd__more a { color: inherit; text-decoration-color: transparent; }
+.upd__more summary { transition: color 200ms; } .upd__more[open] > :not(summary) { animation: unfold 260ms var(--soft); }
 
 /* ── the feedback form: posts to /_guard/feedback ─────────── */
 .fb { display: grid; gap: 22px; max-width: 40em; }
@@ -98,8 +111,8 @@ select.field { background: var(--page) url("data:image/svg+xml,%3Csvg xmlns='htt
 .fb textarea { resize: vertical; min-height: 130px; }
 .fb__trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .fb__send { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
-.btn { min-height: 46px; padding: 0 26px; background: var(--ink); color: var(--page); font-weight: 600; }
-.btn:hover { background: var(--text); } .btn:disabled { opacity: .6; cursor: progress; }
+.btn { min-height: 46px; padding: 0 26px; background: var(--ink); color: var(--page); font-weight: 600; transition: background-color 200ms, scale 200ms; }
+.btn:hover { background: var(--text); } .btn:active { scale: .96; } .btn:disabled { opacity: .6; cursor: progress; }
 .fb__status { margin: 0; } .fb__status--bad { color: #ff6b6b; }
 @media (min-width: 560px) { .fb fieldset { grid-template-columns: 1fr 1fr; } .fb legend { margin-bottom: 4px; } }
 
@@ -118,7 +131,7 @@ select.field { background: var(--page) url("data:image/svg+xml,%3Csvg xmlns='htt
    for availableWidth=0". min-width:0 overrides the auto min-size that
    would otherwise reintroduce content-based sizing. */
 .ad-sticky-inner .ad-host { flex: 1 1 auto; width: 100%; min-width: 0; }
-.ad-close { position: absolute; top: 50%; right: 8px; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; font-size: 26px; color: var(--second); }
+.ad-close { position: absolute; top: 50%; right: 8px; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; font-size: 26px; color: var(--second); transition: color 200ms; }
 .ad-close:hover { color: var(--ink); }
 /* Very wide screens only. The page runs edge to edge, so it makes room for the
    300x600 once one has filled; until then the slot is laid out but unseen. */

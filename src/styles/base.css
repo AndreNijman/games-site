@@ -8,7 +8,16 @@ body { margin: 0; background: var(--page); color: var(--text); font: 400 18px/1.
 img, video { max-width: 100%; height: auto; display: block; }
 [hidden] { display: none !important; }
 a { color: var(--ink); text-decoration-color: var(--peach); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-a:hover { text-decoration-thickness: 2px; }
+/* Pointing at a link draws a thicker line over its thin one, from the left, and
+ * leaving takes it off to the right. It is a background, so it follows a link
+ * that wraps. --under is how far down the line sits: from the top of the letters
+ * in running text, from the middle of the line in a block. */
+a, .film__toggle, .game b, .key b { --under: calc(.95em + 3px); background: linear-gradient(var(--peach), var(--peach)) 100% var(--under) / 0 2px no-repeat content-box; transition: background-size 340ms var(--soft), color 200ms; }
+.top__links a, .foot a, .go a, .film__toggle, .game b { --under: calc(.5lh + .35em + 3px); }
+.mono-link { --under: calc(50% + .35em + 4px); }
+@media (hover: hover) { a:hover, .film__toggle:hover, .game:hover b { background-size: 100% 2px; background-position-x: 0; } }
+@media (hover: none) { a:active, .film__toggle:active, .game:active b { background-size: 100% 2px; background-position-x: 0; } }
+a:focus-visible, .film__toggle:focus-visible, .game:focus-visible b { background-size: 100% 2px; background-position-x: 0; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--peach); outline-offset: 3px; }
 h1, h2, h3 { margin: 0; color: var(--ink); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
@@ -26,7 +35,7 @@ figcaption { color: var(--second); font-size: 15.5px; line-height: 1.45; margin-
 /* ── the header ───────────────────────────────────────────── */
 .top { display: flex; align-items: baseline; gap: 6px 26px; padding: 24px var(--gutter) 0; }
 .top a { text-decoration: none; }
-.top a:hover, .top [aria-current] { text-decoration: underline; text-decoration-thickness: 2px; }
+.top__more a:hover, .top [aria-current] { text-decoration: underline; text-decoration-thickness: 2px; }
 .top__name { margin-right: auto; font-weight: 600; font-size: 19px; }
 .top__links { display: flex; flex-wrap: wrap; gap: 4px 26px; list-style: none; margin: 0; padding: 0; }
 .top__links a { display: block; padding: 8px 0; }
@@ -36,7 +45,9 @@ figcaption { color: var(--second); font-size: 15.5px; line-height: 1.45; margin-
 .top__more .icon { transition: rotate 200ms var(--soft); }
 .top__more[open] .icon { rotate: 180deg; }
 .top__more ul { position: absolute; z-index: 20; right: 0; top: 100%; width: 230px; margin: 0; padding: 8px 0; list-style: none; background: var(--page); color: var(--ink); border: 1px solid var(--line); }
-.top__more li a { display: block; padding: 10px 20px; color: var(--ink); }
+.top__more li a { display: block; padding: 10px 20px; color: var(--ink); background: none; }
+.top__more[open] ul { animation: unfold 260ms var(--soft); }
+@keyframes unfold { from { opacity: 0; translate: 0 -8px; } }
 @media (max-width: 759px) { .top { align-items: center; padding-top: 12px; } .top__links { display: none; } .top__more { display: block; } }
 
 /* ── footer ───────────────────────────────────────────────── */
@@ -45,3 +56,7 @@ figcaption { color: var(--second); font-size: 15.5px; line-height: 1.45; margin-
 .foot span { padding: 8px 0; } .foot span:first-child { margin-right: auto; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* one page fades into the next, where the browser can */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+::view-transition-group(root) { animation-duration: 200ms; }
